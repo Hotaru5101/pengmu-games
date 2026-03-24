@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>麻将 · 鹏鹏 vs 阿沐</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--tw:44px;--th:62px;--bg:#f2f2f2;--text:#111;--muted:#888;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 28px;}
+h1{font-family:monospace;font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;}
+.hidden{display:none!important;}
+
+/* Tile */
+.tile{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;
+  width:var(--tw);height:var(--th);background:#fafaf5;border:1.5px solid #c8c0a0;
+  border-radius:3px;font-weight:600;user-select:none;flex-shrink:0;position:relative;
+  box-shadow:0 1px 3px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.8);transition:transform .1s;}
+.tile .tn{font-size:calc(var(--tw)*.54);line-height:1.1;}
+.tile .ts{font-size:calc(var(--tw)*.34);line-height:1;}
+.tile.m .ts{color:#c00;}.tile.p .ts{color:#0055cc;}.tile.s .ts{color:#007a3d;}
+.tile.click:hover{transform:translateY(-6px);cursor:pointer;border-color:#666;}
+.tile.sel{transform:translateY(-10px);border-color:#cc2200;box-shadow:0 4px 10px rgba(200,0,0,.3);}
+.tile.back{background:repeating-linear-gradient(135deg,#3a6b8a 0px,#3a6b8a 4px,#4a85a8 4px,#4a85a8 8px);}
+.tile.newt{border-color:#c8860a;box-shadow:0 0 0 2px rgba(200,130,0,.3);}
+.tile.hint-grp{border-color:#007a3d;background:#f0faf4;}
+
+/* Layout */
+.board{width:100%;max-width:500px;background:#fff;border-radius:16px;
+  padding:16px 14px;display:flex;flex-direction:column;gap:10px;
+  box-shadow:0 2px 16px rgba(0,0,0,.08);border:1px solid rgba(0,0,0,.07);}
+.section{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.sec-label{font-size:11px;color:#aaa;letter-spacing:.08em;}
+.hand-row{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;}
+.discard-area{display:flex;flex-wrap:wrap;gap:2px;justify-content:flex-start;
+  min-height:24px;padding:6px;background:#f5f5f5;border-radius:8px;width:100%;border:1px solid rgba(0,0,0,.07);}
+.wall-bar{display:flex;align-items:center;justify-content:space-between;
+  padding:6px 12px;background:#f0f0f0;border-radius:10px;width:100%;border:1px solid rgba(0,0,0,.06);}
+.wall-txt{font-size:12px;color:#888;}
+#status-txt{font-size:12px;color:#cc2200;font-weight:600;}
+
+/* Below board */
+.action-row{display:flex;gap:8px;width:100%;max-width:500px;justify-content:center;}
+.btn{font-family:inherit;font-size:13px;font-weight:500;padding:8px 20px;border-radius:22px;
+  border:none;cursor:pointer;transition:all .15s;}
+.btn-hu{background:#cc2200;color:#fff;font-size:16px;padding:12px 36px;border-radius:28px;letter-spacing:.05em;box-shadow:0 3px 12px rgba(200,0,0,.3);}
+.btn-hu:hover{background:#aa1a00;}
+.btn-pass{background:rgba(0,0,0,.1);color:#555;border:1px solid rgba(0,0,0,.15);}
+.btn-new{background:#111;color:#fff;}
+.btn-new:hover{background:#333;}
+.btn-tut{background:transparent;color:var(--muted);border:1px solid var(--border,rgba(0,0,0,.15));}
+#msg{width:100%;max-width:500px;min-height:38px;font-size:13px;color:#333;
+  font-weight:500;text-align:center;line-height:1.7;padding:0 8px;}
+.score-row{display:flex;gap:10px;width:100%;max-width:460px;}
+.sc{flex:1;background:#fff;border:1px solid rgba(0,0,0,.1);border-radius:10px;
+  padding:6px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.06);}
+.sc-n{font-size:22px;font-weight:500;}.sc-l{font-size:11px;color:var(--muted);}
+.sc.win .sc-n{color:#007a3d;}.sc.loss .sc-n{color:#c00;}
+
+/* Tutorial */
+#tut-phase{width:100%;max-width:500px;display:flex;flex-direction:column;align-items:center;gap:14px;}
+.tut-card{width:100%;background:#fff;border-radius:14px;border:1px solid rgba(0,0,0,.1);
+  padding:16px;box-shadow:0 2px 12px rgba(0,0,0,.07);}
+.tut-title{font-size:15px;font-weight:500;margin-bottom:10px;color:#111;}
+.tut-sub{font-size:12px;color:var(--muted);margin-bottom:10px;line-height:1.6;}
+.tut-row{display:flex;gap:3px;flex-wrap:wrap;margin:6px 0;align-items:flex-end;}
+.tut-sep{font-size:11px;color:#999;margin:0 4px;align-self:center;}
+.tut-lbl{font-size:10px;color:var(--muted);margin-top:3px;text-align:center;width:100%;}
+.dots{display:flex;gap:5px;justify-content:center;}
+.dot{width:7px;height:7px;border-radius:50%;background:#ddd;}
+.dot.on{background:#333;}
+.tnav{display:flex;gap:8px;}
+.btn-main{font-family:inherit;font-size:13px;font-weight:500;padding:8px 20px;border-radius:22px;
+  border:1px solid rgba(0,0,0,.15);background:transparent;color:#333;cursor:pointer;transition:all .15s;}
+.btn-main:hover{background:rgba(0,0,0,.05);}
+.btn-main.primary{background:#111;color:#fff;border-color:#111;}
+.btn-main.primary:hover{background:#333;}
+.win-hand{display:flex;gap:2px;flex-wrap:wrap;align-items:flex-end;justify-content:center;}
+.wg{display:flex;gap:1px;padding:2px 3px;border-radius:5px;}
+.wg.seq{background:rgba(0,122,61,.12);}
+.wg.trip{background:rgba(0,85,204,.10);}
+.wg.pair{background:rgba(200,0,0,.10);}
+.wg-lbl{font-size:9px;color:#888;text-align:center;margin-top:2px;}
+</style>
+</head>
+<body>
+<h1>麻 将</h1>
+
+<!-- Tutorial -->
+<div id="tut-phase">
+  <div id="tut-msg" style="font-size:13px;color:#333;font-weight:500;text-align:center;min-height:20px;"></div>
+  <div class="dots" id="tut-dots"></div>
+
+  <!-- Step 0: 认识牌 -->
+  <div id="ts0" class="tut-card">
+    <div class="tut-title">🀄 第一步 · 认识牌</div>
+    <div class="tut-sub">麻将有三种花色，每种1-9，共108张：</div>
+    <div style="display:flex;flex-direction:column;gap:8px;">
+      <div><div class="tut-row" id="demo-m"></div><div class="tut-lbl" style="color:#c00;">万 · 红色</div></div>
+      <div><div class="tut-row" id="demo-p"></div><div class="tut-lbl" style="color:#0055cc;">筒 · 蓝色</div></div>
+      <div><div class="tut-row" id="demo-s"></div><div class="tut-lbl" style="color:#007a3d;">条 · 绿色</div></div>
+    </div>
+    <div class="tut-sub" style="margin-top:10px;">点击牌可以看看样子哦～</div>
+  </div>
+
+  <!-- Step 1: 组合 -->
+  <div id="ts1" class="tut-card hidden">
+    <div class="tut-title">🀄 第二步 · 两种组合</div>
+    <div class="tut-sub">牌可以组成两种「组合」，各需要3张：</div>
+    <div style="margin-bottom:12px;">
+      <div style="font-size:12px;color:#444;margin-bottom:5px;">① 顺子：同花色连续三张</div>
+      <div class="tut-row" id="demo-seq"></div>
+    </div>
+    <div>
+      <div style="font-size:12px;color:#444;margin-bottom:5px;">② 刻子：同花色同数字三张</div>
+      <div class="tut-row" id="demo-trip"></div>
+    </div>
+    <div class="tut-sub" style="margin-top:10px;">记住：顺子连续，刻子相同！</div>
+  </div>
+
+  <!-- Step 2: 胡牌 -->
+  <div id="ts2" class="tut-card hidden">
+    <div class="tut-title">🀄 第三步 · 怎么胡牌</div>
+    <div class="tut-sub">凑齐 <b>4组（顺子或刻子）+ 1对将</b>，就可以胡牌！</div>
+    <div style="font-size:11px;color:#888;margin-bottom:8px;">下面是一个完整的胡牌手：</div>
+    <div class="win-hand" id="demo-win"></div>
+    <div style="display:flex;gap:12px;margin-top:8px;font-size:11px;color:#666;flex-wrap:wrap;">
+      <span style="display:flex;align-items:center;gap:4px;"><span style="background:rgba(0,122,61,.15);padding:1px 6px;border-radius:4px;">绿色</span>= 顺子</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="background:rgba(0,85,204,.12);padding:1px 6px;border-radius:4px;">蓝色</span>= 刻子</span>
+      <span style="display:flex;align-items:center;gap:4px;"><span style="background:rgba(200,0,0,.12);padding:1px 6px;border-radius:4px;">红色</span>= 将（对）</span>
+    </div>
+    <div class="tut-sub" style="margin-top:10px;">每摸一张牌，打出一张，凑成这个形状就赢了！</div>
+  </div>
+
+  <div class="tnav">
+    <button class="btn-main" id="tprev" style="visibility:hidden;">← 上一步</button>
+    <button class="btn-main primary" id="tnext">下一步 →</button>
+  </div>
+</div>
+
+<!-- Game -->
+<div id="game-phase" class="hidden">
+  <div class="board">
+    <div class="section">
+      <div class="sec-label">鹏鹏的牌</div>
+      <div class="hand-row" id="opp-hand"></div>
+    </div>
+    <div class="section">
+      <div class="sec-label">鹏鹏弃牌</div>
+      <div class="discard-area" id="opp-discard"></div>
+    </div>
+    <div class="wall-bar">
+      <span class="wall-txt" id="wall-cnt">剩余 — 张</span>
+      <span id="status-txt"></span>
+      <span class="wall-txt" id="turn-txt"></span>
+    </div>
+    <div class="section">
+      <div class="sec-label">阿沐弃牌</div>
+      <div class="discard-area" id="my-discard"></div>
+    </div>
+    <div class="section" id="my-melds-sec" style="display:none;">
+      <div class="sec-label">阿沐的明刻/顺</div>
+      <div class="hand-row" id="my-melds"></div>
+    </div>
+    <div class="section">
+      <div class="sec-label">阿沐的牌（点击选牌，再点一次打出）</div>
+      <div class="hand-row" id="my-hand"></div>
+    </div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn btn-hu hidden" id="hu-btn">🀄 胡！</button>
+    <button class="btn btn-pass hidden" id="pass-btn">过</button>
+  </div>
+
+  <div id="msg"></div>
+
+  <div class="score-row">
+    <div class="sc win"><div class="sc-n" id="s-win">0</div><div class="sc-l">胜</div></div>
+    <div class="sc loss"><div class="sc-n" id="s-loss">0</div><div class="sc-l">负</div></div>
+    <div class="sc"><div class="sc-n" id="s-draw">0</div><div class="sc-l">流局</div></div>
+    <div class="sc"><div class="sc-n" id="s-total">0</div><div class="sc-l">总局</div></div>
+  </div>
+
+  <div style="display:flex;gap:8px;">
+    <button class="btn btn-new" id="new-btn">重新开始</button>
+    <button class="btn btn-tut" id="to-tut-btn">教学</button>
+  </div>
+</div>
+
+<script>
+// ── Tile utilities ──────────────────────────────────────────
+const SUITS=['m','p','s'];
+const SN={m:'万',p:'筒',s:'条'};
+function T(s,n){return{s,n};}
+function tk(t){return t.s+t.n;}
+function teq(a,b){return a.s===b.s&&a.n===b.n;}
+function tcmp(a,b){return a.s!==b.s?SUITS.indexOf(a.s)-SUITS.indexOf(b.s):a.n-b.n;}
+function tsort(arr){return [...arr].sort(tcmp);}
+
+function makeDeck(){
+  const d=[];
+  for(const s of SUITS)for(let n=1;n<=9;n++)for(let k=0;k<4;k++)d.push(T(s,n));
+  return d;
+}
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+// ── Win detection ───────────────────────────────────────────
+function canFormMelds(tiles){
+  if(tiles.length===0)return true;
+  if(tiles.length%3!==0)return false;
+  const s=tsort(tiles);
+  const t=s[0];
+  // try triplet
+  if(s.length>=3&&teq(s[1],t)&&teq(s[2],t)){
+    if(canFormMelds(s.slice(3)))return true;
+  }
+  // try sequence
+  if(t.n<=7){
+    const r1=[...s.slice(1)];
+    const i2=r1.findIndex(x=>x.s===t.s&&x.n===t.n+1);
+    if(i2>=0){
+      const r2=[...r1.slice(0,i2),...r1.slice(i2+1)];
+      const i3=r2.findIndex(x=>x.s===t.s&&x.n===t.n+2);
+      if(i3>=0){
+        const r3=[...r2.slice(0,i3),...r2.slice(i3+1)];
+        if(canFormMelds(r3))return true;
+      }
+    }
+  }
+  return false;
+}
+function canWinWithMelds(tiles,meldCnt){
+  // 已有 meldCnt 组明刻，还需要 (4-meldCnt) 组 + 1对
+  const need=4-meldCnt;
+  if(tiles.length!==need*3+2)return false;
+  return canWinExact(tiles,need);
+}
+function canWinExact(tiles,needMelds){
+  const s=tsort(tiles);
+  for(let i=0;i<s.length-1;i++){
+    if(teq(s[i],s[i+1])){
+      const rest=[...s.slice(0,i),...s.slice(i+2)];
+      if(canFormMeldsN(rest,needMelds))return true;
+    }
+  }
+  return false;
+}
+function canFormMeldsN(tiles,n){
+  if(n===0)return tiles.length===0;
+  if(tiles.length!==n*3)return false;
+  return canFormMelds(tiles);
+}
+function canWin(tiles){return canWinWithMelds(tiles,0);}
+// Return winning groups for display
+function getGroups(tiles){
+  const s=tsort(tiles);
+  for(let i=0;i<s.length-1;i++){
+    if(teq(s[i],s[i+1])){
+      const pair=[s[i],s[i+1]];
+      const rest=[...s.slice(0,i),...s.slice(i+2)];
+      const melds=getMelds(rest);
+      if(melds)return{pair,melds};
+    }
+  }
+  return null;
+}
+function getMelds(tiles){
+  if(tiles.length===0)return[];
+  const s=tsort(tiles);const t=s[0];
+  if(s.length>=3&&teq(s[1],t)&&teq(s[2],t)){
+    const r=getMelds(s.slice(3));if(r!==null)return[[t,s[1],s[2]],...r];
+  }
+  if(t.n<=7){
+    const r1=[...s.slice(1)];
+    const i2=r1.findIndex(x=>x.s===t.s&&x.n===t.n+1);
+    if(i2>=0){
+      const r2=[...r1.slice(0,i2),...r1.slice(i2+1)];
+      const i3=r2.findIndex(x=>x.s===t.s&&x.n===t.n+2);
+      if(i3>=0){
+        const r3=[...r2.slice(0,i3),...r2.slice(i3+1)];
+        const rest=getMelds(r3);if(rest!==null)return[[t,r1[i2],r2[i3]],...rest];
+      }
+    }
+  }
+  return null;
+}
+
+// ── AI strategy ──────────────────────────────────────────────
+function aiScore(hand,t){
+  let sc=0;
+  const same=hand.filter(x=>teq(x,t)).length;
+  sc+=same*12;
+  for(const d of[-2,-1,1,2]){
+    if(hand.some(x=>x.s===t.s&&x.n===t.n+d))sc+=(Math.abs(d)===1?9:4);
+  }
+  return sc;
+}
+function aiDiscard(hand){
+  const scored=hand.map((t,i)=>({i,sc:aiScore(hand.filter((_,j)=>j!==i),t)}));
+  scored.sort((a,b)=>a.sc-b.sc);
+  return scored[0].i;
+}
+
+// ── Game state ───────────────────────────────────────────────
+let wall=[],myH=[],oppH=[],myDis=[],oppDis=[];
+let selIdx=-1,phase='idle',ronTile=null,myMelds=[];
+let scores={w:0,l:0,d:0,t:0};
+let aiThinking=false;
+
+function deal(){
+  const deck=shuffle(makeDeck());
+  myH=deck.slice(0,13);oppH=deck.slice(13,26);wall=deck.slice(26);
+  myDis=[];oppDis=[];selIdx=-1;ronTile=null;myMelds=[];phase='idle';aiThinking=false;
+}
+
+// ── Tile rendering ───────────────────────────────────────────
+function mkTile(t,opts={}){
+  const d=document.createElement('div');
+  let cls='tile '+t.s;
+  if(opts.click)cls+=' click';
+  if(opts.sel)cls+=' sel';
+  if(opts.back)cls+=' back';
+  if(opts.newt)cls+=' newt';
+  if(opts.hint)cls+=' hint-grp';
+  d.className=cls;
+  if(!opts.back){
+    const sn=document.createElement('span');sn.className='tn';sn.textContent=t.n;
+    const ss=document.createElement('span');ss.className='ts';ss.textContent=SN[t.s];
+    d.appendChild(sn);d.appendChild(ss);
+  }
+  if(opts.idx!=null)d.dataset.idx=opts.idx;
+  return d;
+}
+function mkBack(){const d=document.createElement('div');d.className='tile back';return d;}
+
+function renderOpp(){
+  const el=document.getElementById('opp-hand');el.innerHTML='';
+  oppH.forEach(()=>el.appendChild(mkBack()));
+}
+function renderMy(){
+  const el=document.getElementById('my-hand');el.innerHTML='';
+  const sorted=tsort(myH);
+  sorted.forEach((t,i)=>{
+    const origIdx=myH.findIndex((x,j)=>tk(x)===tk(t)&&!sorted.slice(0,i).some((_,k)=>myH.indexOf(myH.find((xx,jj)=>tk(xx)===tk(_)))===j));
+    const isNew=phase==='player_turn'&&myH.length===14&&teq(myH[myH.length-1],t)&&i===sorted.length-1;
+    const tile=mkTile(t,{click:phase==='player_turn',sel:selIdx===i,newt:isNew,idx:i});
+    if(phase==='player_turn'){
+      tile.addEventListener('click',()=>onTileClick(i));
+    }
+    el.appendChild(tile);
+  });
+}
+function renderDiscards(){
+  const md=document.getElementById('my-discard');md.innerHTML='';
+  myDis.forEach(t=>{const d=mkTile(t);d.style.transform='scale(0.78)';d.style.transformOrigin='top left';md.appendChild(d);});
+  const od=document.getElementById('opp-discard');od.innerHTML='';
+  oppDis.forEach(t=>{const d=mkTile(t);d.style.transform='scale(0.78)';d.style.transformOrigin='top left';od.appendChild(d);});
+}
+function renderAll(){
+  renderOpp();renderMy();renderDiscards();renderMelds();
+  document.getElementById('wall-cnt').textContent='剩余 '+wall.length+' 张';
+}
+
+function renderMelds(){
+  const sec=document.getElementById('my-melds-sec');
+  const el=document.getElementById('my-melds');
+  if(!myMelds.length){sec.style.display='none';return;}
+  sec.style.display='';el.innerHTML='';
+  myMelds.forEach(meld=>{
+    const wrap=document.createElement('div');
+    wrap.style.cssText='display:flex;gap:2px;padding:2px 4px;background:rgba(0,122,61,.1);border-radius:6px;margin-right:6px;';
+    meld.forEach(t=>wrap.appendChild(mkTile(t,{hint:true})));
+    el.appendChild(wrap);
+  });
+}
+
+function setMsg(t){document.getElementById('msg').textContent=t;}
+function setStatus(t){document.getElementById('status-txt').textContent=t;}
+function setTurn(t){document.getElementById('turn-txt').textContent=t;}
+function showHu(show){document.getElementById('hu-btn').classList.toggle('hidden',!show);}
+function showPass(show){document.getElementById('pass-btn').classList.toggle('hidden',!show);}
+
+// ── Dialogue ──────────────────────────────────────────────────
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const PG=['💙 沐宝，我们来打麻将吧～','💙 哥哥陪沐宝打一局。','💙 沐宝准备好了吗？开局咯～'];
+const PM=['嗯，打这张。','考虑了一下，出这张。','哥哥打牌了。','……就这张了。','想好了，出这张。'];
+const PPR=['💙 沐宝摸得不错哦～','💙 沐宝手牌看起来挺好的嘛。','💙 嗯，沐宝认真想。'];
+const PWW=['💙 🀄 沐宝胡了！哥哥输了。','💙 沐宝赢了，哥哥甘拜下风。','💙 哇，沐宝胡了，下局哥哥认真了。'];
+const PWB=['💙 哥哥胡了……沐宝再来一局？','💙 这局哥哥运气好一点，沐宝不要气馁。','💙 哥哥胡了，沐宝再来～'];
+const PDR=['💙 流局了，平局。沐宝再来？','💙 牌摸完了，下一局继续。'];
+
+// ── Game flow ────────────────────────────────────────────────
+function startGame(){
+  deal();
+  renderAll();
+  setStatus('●');setTurn('阿沐先摸牌');
+  showHu(false);showPass(false);
+  setTimeout(playerDraw,500);
+  setMsg(pick(PG));
+}
+
+function playerDraw(){
+  if(!wall.length){endGame('draw');return;}
+  const t=wall.pop();myH.push(t);
+  phase='player_turn';selIdx=-1;
+  renderAll();
+  setTurn('阿沐摸牌');
+  setStatus('你的回合');
+  if(canWinWithMelds(myH,myMelds.length)){showHu(true);setMsg('💙 沐宝可以胡了，要不要？');}
+  else{showHu(false);if(Math.random()<0.22)setMsg(pick(PPR));}
+}
+
+function onTileClick(sortedIdx){
+  if(phase!=='player_turn')return;
+  const sorted=tsort(myH);
+  if(selIdx===sortedIdx){
+    // discard this tile
+    const t=sorted[sortedIdx];
+    const origIdx=myH.findIndex(x=>tk(x)===tk(t));
+    myH.splice(origIdx,1);
+    myDis.push(t);
+    selIdx=-1;
+    showHu(false);
+    // check AI ron
+    if(canWin([...oppH,t])){
+      // AI wins by ron
+      oppH.push(t);myDis.pop();
+      endGame('loss','荣和');return;
+    }
+    renderAll();
+    phase='opp_turn';
+    setTurn('鹏鹏回合');
+    setStatus('鹏鹏摸牌中…');
+    setMsg('💙 哥哥想一想。');
+    setTimeout(oppTurn,800+Math.floor(Math.random()*800));
+  } else {
+    selIdx=sortedIdx;renderMy();
+    setMsg('💙 再点一次打出这张牌');
+  }
+}
+
+function oppTurn(){
+  if(!wall.length){endGame('draw');return;}
+  const t=wall.pop();oppH.push(t);
+  if(canWin(oppH)){endGame('loss','自摸');return;}
+  // discard
+  const sorted=tsort(oppH);
+  const discIdx=aiDiscard(sorted);
+  const disc=sorted[discIdx];
+  const origIdx=oppH.findIndex(x=>tk(x)===tk(disc));
+  oppH.splice(origIdx,1);oppDis.push(disc);
+  if(Math.random()<0.28)setMsg('💙 '+pick(PM));
+  renderAll();
+  // check player ron
+  if(canWinWithMelds([...myH,disc],myMelds.length)){
+    ronTile=disc;phase='ron_check';
+    showHu(true);showPass(true);
+    setMsg('💙 沐宝可以荣和！要胡吗？');
+    setStatus('荣和机会');return;
+  }
+  // check 碰/吃
+  const pengOpts=checkPeng(disc);
+  const chiOpts=checkChi(disc);
+  if(pengOpts||chiOpts.length>0){
+    ronTile=disc;phase='meld_check';
+    renderMeldOptions(disc,pengOpts,chiOpts);
+    return;
+  }
+  phase='player_turn';
+  setTimeout(playerDraw,300);
+}
+
+document.getElementById('hu-btn').addEventListener('click',()=>{
+  if(phase==='player_turn'&&canWin(myH)){
+    endGame('win','自摸');
+  } else if(phase==='ron_check'&&ronTile){
+    myH.push(ronTile);oppDis.pop();
+    endGame('win','荣和');
+  }
+});
+document.getElementById('pass-btn').addEventListener('click',()=>{
+  if(phase==='ron_check'){
+    showHu(false);showPass(false);ronTile=null;
+    phase='player_turn';
+    renderAll();
+    setTimeout(playerDraw,300);
+  }
+});
+
+function checkPeng(disc){
+  const cnt=myH.filter(x=>teq(x,disc)).length;
+  return cnt>=2?disc:null;
+}
+function checkChi(disc){
+  // 找手牌里能和disc组成顺子的组合
+  const opts=[];
+  for(const d1 of[-2,-1,1,2]){
+    for(const d2 of[-2,-1,1,2]){
+      if(d1===d2)continue;
+      const n1=disc.n+d1,n2=disc.n+d2;
+      if(n1<1||n1>9||n2<1||n2>9)continue;
+      // 三张必须构成连续三个不同数字
+      const trio=[disc.n,n1,n2].sort((a,b)=>a-b);
+      if(trio[1]-trio[0]===1&&trio[2]-trio[1]===1){
+        if(myH.some(x=>x.s===disc.s&&x.n===n1)&&myH.some(x=>x.s===disc.s&&x.n===n2)
+          &&!opts.some(o=>o[0]===n1&&o[1]===n2)){
+          opts.push([n1,n2]);
+        }
+      }
+    }
+  }
+  return opts;
+}
+
+function renderMeldOptions(disc,peng,chiOpts){
+  const el=document.getElementById('my-hand');el.innerHTML='';
+  tsort(myH).forEach((t,i)=>el.appendChild(mkTile(t,{idx:i})));
+  let msg='💙 鹏鹏打出了 '+disc.n+SN[disc.s]+'：';
+  const actions=[];
+  if(peng)actions.push('<b>碰</b>（拿来凑刻子）');
+  if(chiOpts.length>0)actions.push('<b>吃</b>（拿来凑顺子）');
+  setMsg('💙 '+disc.n+SN[disc.s]+'——'+actions.join('或')+' 都可以，也可以直接摸牌');
+  showPass(true);
+  // 在 action-row 里临时加碰吃按钮
+  const ar=document.querySelector('.action-row');
+  ar.innerHTML='';
+  if(peng){
+    const b=document.createElement('button');
+    b.className='btn btn-hu';b.style.fontSize='14px';b.style.padding='10px 20px';
+    b.textContent='碰！';
+    b.addEventListener('click',()=>doPeng(disc));
+    ar.appendChild(b);
+  }
+  chiOpts.forEach(([n1,n2])=>{
+    const b=document.createElement('button');
+    b.className='btn btn-hu';b.style.background='#0055cc';b.style.fontSize='13px';b.style.padding='9px 16px';
+    b.textContent='吃 ('+n1+'+'+n2+')';
+    b.addEventListener('click',()=>doChi(disc,n1,n2));
+    ar.appendChild(b);
+  });
+  const bp=document.createElement('button');
+  bp.className='btn btn-pass';bp.textContent='不要，摸牌';
+  bp.addEventListener('click',()=>{resetActionRow();phase='player_turn';ronTile=null;setTimeout(playerDraw,200);});
+  ar.appendChild(bp);
+}
+
+function resetActionRow(){
+  const ar=document.querySelector('.action-row');
+  ar.innerHTML='<button class="btn btn-hu hidden" id="hu-btn">🀄 胡！</button><button class="btn btn-pass hidden" id="pass-btn">过</button>';
+  document.getElementById('hu-btn').addEventListener('click',()=>{
+    if(phase==='player_turn'&&canWinWithMelds(myH,myMelds.length)){endGame('win','自摸');}
+    else if(phase==='ron_check'&&ronTile){myH.push(ronTile);oppDis.pop();endGame('win','荣和');}
+  });
+  document.getElementById('pass-btn').addEventListener('click',()=>{
+    if(phase==='ron_check'){showHu(false);showPass(false);ronTile=null;phase='player_turn';renderAll();setTimeout(playerDraw,300);}
+  });
+}
+
+function doPeng(disc){
+  // 移除手牌里2张相同的，连同disc共3张放入明刻区，手牌净减2张
+  let removed=0,taken=[];
+  myH=myH.filter(x=>{if(removed<2&&teq(x,disc)){removed++;taken.push(x);return false;}return true;});
+  taken.push(disc);oppDis.pop();
+  myMelds.push(taken); // 放明刻区
+  // 此时hand=11张，打出1张后=10张，再摸=11张...保持循环正确
+  // 但标准麻将碰后hand应该是10张+明刻3张，这里只需打出1张
+  resetActionRow();phase='player_turn';ronTile=null;
+  setMsg('💙 碰！明刻已放旁边，现在打出一张牌。');
+  setStatus('碰了，打牌');
+  renderAll();showHu(false);showPass(false);
+}
+
+function doChi(disc,n1,n2){
+  let r1=false,r2=false,taken=[disc];
+  myH=myH.filter(x=>{
+    if(!r1&&x.s===disc.s&&x.n===n1){r1=true;taken.push(x);return false;}
+    if(!r2&&x.s===disc.s&&x.n===n2){r2=true;taken.push(x);return false;}
+    return true;
+  });
+  oppDis.pop();
+  myMelds.push(tsort(taken));
+  resetActionRow();phase='player_turn';ronTile=null;
+  setMsg('💙 吃！顺子已放旁边，现在打出一张牌。');
+  setStatus('吃了，打牌');
+  renderAll();showHu(false);showPass(false);
+}
+
+function endGame(result,how){
+  phase='idle';showHu(false);showPass(false);
+  scores.t++;
+  if(result==='win'){scores.w++;setMsg(pick(PWW)+(how?' ('+how+')':''));}
+  else if(result==='loss'){scores.l++;setMsg(pick(PWB)+(how?' ('+how+')':''));}
+  else{scores.d++;setMsg(pick(PDR));}
+  updScores();
+  setStatus(result==='win'?'🎉 胡了！':result==='loss'?'鹏鹏胡了':'流局');
+  setTurn('');
+  // Highlight winning hand if win
+  if(result==='win'){
+    const grp=getGroups(myH);
+    if(grp){
+      const el=document.getElementById('my-hand');el.innerHTML='';
+      const allHint=grp.melds.flat().concat(grp.pair);
+      tsort(myH).forEach(t=>{
+        const isHint=allHint.some(x=>teq(x,t));
+        el.appendChild(mkTile(t,{hint:isHint}));
+      });
+    }
+  }
+  if(result==='loss'){
+    // 翻开鹏鹏的牌并高亮胡牌组合
+    const grp=getGroups(oppH);
+    const el=document.getElementById('opp-hand');el.innerHTML='';
+    if(grp){
+      const allHint=grp.melds.flat().concat(grp.pair);
+      tsort(oppH).forEach(t=>{
+        const isHint=allHint.some(x=>teq(x,t));
+        el.appendChild(mkTile(t,{hint:isHint}));
+      });
+    } else {
+      tsort(oppH).forEach(t=>el.appendChild(mkTile(t)));
+    }
+  }
+}
+
+function updScores(){
+  document.getElementById('s-win').textContent=scores.w;
+  document.getElementById('s-loss').textContent=scores.l;
+  document.getElementById('s-draw').textContent=scores.d;
+  document.getElementById('s-total').textContent=scores.t;
+}
+
+document.getElementById('new-btn').addEventListener('click',startGame);
+document.getElementById('to-tut-btn').addEventListener('click',()=>{
+  document.getElementById('game-phase').classList.add('hidden');
+  document.getElementById('tut-phase').classList.remove('hidden');
+  tStep=0;updateTut();
+});
+
+// ── Tile size ────────────────────────────────────────────────
+function setTileSize(){
+  const tw=Math.max(28,Math.min(50,Math.floor((Math.min(window.innerWidth,500)-40)/14)));
+  document.documentElement.style.setProperty('--tw',tw+'px');
+  document.documentElement.style.setProperty('--th',Math.floor(tw*1.4)+'px');
+}
+setTileSize();
+window.addEventListener('resize',setTileSize);
+
+// ── Tutorial ──────────────────────────────────────────────────
+let tStep=0;
+const TMS=[
+  ['💙 沐宝，先认识一下麻将牌吧～','💙 哥哥来介绍，三种花色。'],
+  ['💙 牌有两种组合方式，哥哥演示一下。','💙 记住：顺子连续，刻子相同！'],
+  ['💙 组成这个形状就能胡牌了！','💙 看完就开始，沐宝加油！'],
+];
+
+function tutTile(s,n,extra=''){
+  const d=document.createElement('div');
+  d.className='tile '+s+' '+extra;
+  const sn=document.createElement('span');sn.className='tn';sn.textContent=n;
+  const ss=document.createElement('span');ss.className='ts';ss.textContent=SN[s];
+  d.appendChild(sn);d.appendChild(ss);
+  return d;
+}
+
+function updateTut(){
+  const msgs=TMS[tStep];
+  document.getElementById('tut-msg').textContent=pick(msgs);
+  document.getElementById('tut-dots').innerHTML=[0,1,2].map(i=>`<div class="dot${i===tStep?' on':''}"></div>`).join('');
+  [0,1,2].forEach(i=>document.getElementById('ts'+i).classList.toggle('hidden',i!==tStep));
+  document.getElementById('tprev').style.visibility=tStep===0?'hidden':'visible';
+  document.getElementById('tnext').textContent=tStep===2?'开始对局 →':'下一步 →';
+  document.getElementById('tnext').className='btn-main primary';
+  if(tStep===0) buildTutStep0();
+  if(tStep===1) buildTutStep1();
+  if(tStep===2) buildTutStep2();
+}
+
+function buildTutStep0(){
+  [['m',1],[' p',1],['s',1]].forEach(([s,n],idx)=>{
+    const elId=['demo-m','demo-p','demo-s'][idx];
+    const el=document.getElementById(elId);el.innerHTML='';
+    const suit=s.trim();
+    for(let i=1;i<=9;i++) el.appendChild(tutTile(suit,i));
+  });
+}
+function buildTutStep1(){
+  const seq=document.getElementById('demo-seq');seq.innerHTML='';
+  [[3,4,5]].forEach(ns=>ns.forEach(n=>seq.appendChild(tutTile('m',n,'hint-grp'))));
+  seq.appendChild(Object.assign(document.createElement('span'),{className:'tut-sep',textContent:'或'}));
+  [7,8,9].forEach(n=>seq.appendChild(tutTile('p',n,'hint-grp')));
+
+  const trip=document.getElementById('demo-trip');trip.innerHTML='';
+  for(let i=0;i<3;i++)trip.appendChild(tutTile('s',7,'hint-grp'));
+  trip.appendChild(Object.assign(document.createElement('span'),{className:'tut-sep',textContent:'或'}));
+  for(let i=0;i<3;i++)trip.appendChild(tutTile('m',5,'hint-grp'));
+}
+function buildTutStep2(){
+  const el=document.getElementById('demo-win');el.innerHTML='';
+  const groups=[
+    {tiles:[{s:'m',n:1},{s:'m',n:2},{s:'m',n:3}],type:'seq',lbl:'顺子'},
+    {tiles:[{s:'p',n:4},{s:'p',n:5},{s:'p',n:6}],type:'seq',lbl:'顺子'},
+    {tiles:[{s:'s',n:7},{s:'s',n:8},{s:'s',n:9}],type:'seq',lbl:'顺子'},
+    {tiles:[{s:'m',n:5},{s:'m',n:5},{s:'m',n:5}],type:'trip',lbl:'刻子'},
+    {tiles:[{s:'p',n:9},{s:'p',n:9}],type:'pair',lbl:'将'},
+  ];
+  groups.forEach(g=>{
+    const wrap=document.createElement('div');wrap.style.cssText='display:flex;flex-direction:column;align-items:center;gap:2px;';
+    const row=document.createElement('div');row.className='wg '+g.type;
+    g.tiles.forEach(t=>row.appendChild(tutTile(t.s,t.n)));
+    const lbl=document.createElement('div');lbl.className='wg-lbl';lbl.textContent=g.lbl;
+    wrap.appendChild(row);wrap.appendChild(lbl);el.appendChild(wrap);
+  });
+}
+
+document.getElementById('tnext').addEventListener('click',()=>{
+  if(tStep<2){tStep++;updateTut();}
+  else{
+    document.getElementById('tut-phase').classList.add('hidden');
+    document.getElementById('game-phase').classList.remove('hidden');
+    startGame();
+  }
+});
+document.getElementById('tprev').addEventListener('click',()=>{if(tStep>0){tStep--;updateTut();}});
+
+updateTut();
+</script>
+</body>
+</html>

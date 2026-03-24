@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>我画你猜 · 鹏鹏画阿沐猜</title>
+<style>
+:root{--bg:#f5f5f5;--text:#111;--muted:#666;--border:rgba(0,0,0,0.1);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px 12px 32px;}
+h1{font-family:monospace;font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-top:4px;}
+
+.top-info{width:100%;max-width:380px;display:flex;align-items:center;justify-content:space-between;}
+.round-tag{font-size:12px;color:var(--muted);}
+.score-tag{font-size:12px;color:var(--muted);}
+
+.canvas-wrap{border-radius:14px;overflow:hidden;border:1px solid var(--border);
+  background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.07);width:100%;max-width:380px;}
+canvas{display:block;width:100%;height:auto;}
+
+.hint-row{width:100%;max-width:380px;display:flex;align-items:center;justify-content:space-between;padding:2px 0;}
+#hint-text{font-size:12px;color:var(--muted);}
+#hint-btn{font-size:12px;color:var(--muted);background:none;border:none;cursor:pointer;text-decoration:underline;padding:2px;}
+
+#msg{width:100%;max-width:380px;min-height:44px;font-size:13px;color:#333;
+  font-weight:500;text-align:center;line-height:1.7;padding:4px 8px;}
+
+.input-row{width:100%;max-width:380px;display:flex;gap:8px;}
+#guess-input{flex:1;font-family:inherit;font-size:14px;padding:10px 14px;border-radius:22px;
+  border:1.5px solid var(--border);background:#fff;outline:none;transition:border-color .15s;}
+#guess-input:focus{border-color:#333;}
+#guess-input::placeholder{color:#bbb;}
+#submit-btn{font-family:inherit;font-size:13px;font-weight:500;padding:10px 18px;border-radius:22px;
+  background:#111;color:#fff;border:none;cursor:pointer;white-space:nowrap;transition:background .15s;}
+#submit-btn:hover{background:#333;}
+#submit-btn:disabled{background:#ccc;}
+
+.action-row{width:100%;max-width:380px;display:flex;gap:8px;}
+.btn{font-family:inherit;font-size:12px;padding:7px 16px;border-radius:20px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;flex:1;}
+.btn:hover{border-color:#444;color:#222;}
+.btn.next{background:#111;color:#fff;border-color:#111;display:none;}
+.btn.next:hover{background:#333;}
+
+.score-board{width:100%;max-width:380px;display:flex;gap:10px;}
+.sb{flex:1;background:#fff;border:1px solid var(--border);border-radius:10px;
+  padding:8px;text-align:center;}
+.sb-num{font-size:22px;font-weight:500;}
+.sb-lbl{font-size:11px;color:var(--muted);margin-top:1px;}
+.sb.win .sb-num{color:#007a3d;}
+.sb.close .sb-num{color:#cc8800;}
+.sb.miss .sb-num{color:#999;}
+
+.loading{display:inline-block;width:13px;height:13px;border:2px solid #ccc;
+  border-top-color:#333;border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:5px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<h1>我画你猜</h1>
+
+<div class="top-info">
+  <span class="round-tag" id="round-tag">第 1 题</span>
+  <span class="score-tag" id="score-tag">💙 鹏鹏亲自操刀</span>
+</div>
+
+<div class="canvas-wrap"><canvas id="c" width="380" height="280"></canvas></div>
+
+<div class="hint-row">
+  <span id="hint-text">猜猜哥哥画的是什么？</span>
+  <button id="hint-btn">提示</button>
+</div>
+
+<div id="msg">💙 哥哥画好了，沐宝来猜～</div>
+
+<div class="input-row">
+  <input id="guess-input" type="text" placeholder="输入你的猜测…" autocomplete="off">
+  <button id="submit-btn">猜！</button>
+</div>
+
+<div class="action-row">
+  <button class="btn" id="skip-btn">跳过 →</button>
+</div>
+
+<div class="score-board">
+  <div class="sb win"><div class="sb-num" id="s-win">0</div><div class="sb-lbl">猜中</div></div>
+  <div class="sb close"><div class="sb-num" id="s-close">0</div><div class="sb-lbl">接近</div></div>
+  <div class="sb miss"><div class="sb-num" id="s-miss">0</div><div class="sb-lbl">没猜到</div></div>
+  <div class="sb"><div class="sb-num" id="s-total">0</div><div class="sb-lbl">总题</div></div>
+</div>
+
+<script>
+// ── 题库：每题包含 word、hint、draw函数 ─────────────────────
+const W=380,H=280;
+const ITEMS=[
+  {
+    word:'猫',hint:'四条腿，会喵喵叫',
+    draw(c){
+      // 头：大圆
+      c.fillStyle='#ccc';c.beginPath();c.arc(190,130,60,0,Math.PI*2);c.fill();
+      // 耳朵：两个三角，歪的
+      c.fillStyle='#aaa';
+      c.beginPath();c.moveTo(145,90);c.lineTo(132,52);c.lineTo(168,78);c.closePath();c.fill();
+      c.beginPath();c.moveTo(235,90);c.lineTo(255,52);c.lineTo(222,82);c.closePath();c.fill();
+      // 眼睛：两个圆，大小不一样
+      c.fillStyle='#333';c.beginPath();c.arc(168,118,10,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(212,115,13,0,Math.PI*2);c.fill();
+      // 嘴：歪线
+      c.strokeStyle='#555';c.lineWidth=3;
+      c.beginPath();c.moveTo(182,148);c.lineTo(190,158);c.lineTo(200,145);c.stroke();
+      // 胡须：三根线，方向各异
+      c.strokeStyle='#888';c.lineWidth=2;
+      c.beginPath();c.moveTo(155,140);c.lineTo(120,132);c.stroke();
+      c.beginPath();c.moveTo(155,148);c.lineTo(118,155);c.stroke();
+      c.beginPath();c.moveTo(225,140);c.lineTo(262,128);c.stroke();
+      // 身体：椭圆，太大了
+      c.fillStyle='#ccc';c.beginPath();c.ellipse(190,215,55,45,0.1,0,Math.PI*2);c.fill();
+      // 尾巴：一条弯线
+      c.strokeStyle='#aaa';c.lineWidth=8;c.beginPath();c.moveTo(245,230);c.quadraticCurveTo(310,200,295,155);c.stroke();
+    }
+  },
+  {
+    word:'太阳',hint:'天上发光发热的',
+    draw(c){
+      // 圆
+      c.fillStyle='#fcd34d';c.beginPath();c.arc(190,148,55,0,Math.PI*2);c.fill();
+      // 光芒：8根线，长短不一
+      c.strokeStyle='#f5a623';c.lineWidth=6;
+      const lens=[75,65,80,60,78,62,82,58];
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4+0.1;
+        c.beginPath();c.moveTo(190+60*Math.cos(a),148+60*Math.sin(a));
+        c.lineTo(190+lens[i]*Math.cos(a),148+lens[i]*Math.sin(a));c.stroke();
+      }
+      // 脸：歪的
+      c.fillStyle='#333';c.beginPath();c.arc(174,138,6,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(205,142,6,0,Math.PI*2);c.fill();
+      c.strokeStyle='#333';c.lineWidth=3;
+      c.beginPath();c.arc(192,158,15,0.3,Math.PI-0.1);c.stroke();
+    }
+  },
+  {
+    word:'鱼',hint:'水里游的',
+    draw(c){
+      c.fillStyle='#7ec8e3';
+      // 身体：椭圆
+      c.beginPath();c.ellipse(175,148,85,42,0,0,Math.PI*2);c.fill();
+      // 尾巴：两个三角，不对称
+      c.beginPath();c.moveTo(258,148);c.lineTo(310,105);c.lineTo(305,160);c.closePath();c.fill();
+      c.fillStyle='#5ab4d4';
+      c.beginPath();c.moveTo(258,148);c.lineTo(315,175);c.lineTo(302,135);c.closePath();c.fill();
+      // 眼睛：太大了
+      c.fillStyle='#fff';c.beginPath();c.arc(118,138,16,0,Math.PI*2);c.fill();
+      c.fillStyle='#222';c.beginPath();c.arc(118,138,8,0,Math.PI*2);c.fill();
+      // 嘴
+      c.strokeStyle='#2980b9';c.lineWidth=3;
+      c.beginPath();c.moveTo(92,150);c.lineTo(108,142);c.stroke();
+    }
+  },
+  {
+    word:'房子',hint:'住人的地方',
+    draw(c){
+      // 墙：正方形，没啥装饰
+      c.fillStyle='#e8d5b0';c.fillRect(105,158,180,105);
+      c.strokeStyle='#bbb';c.lineWidth=2;c.strokeRect(105,158,180,105);
+      // 屋顶：三角，太尖了
+      c.fillStyle='#c0392b';
+      c.beginPath();c.moveTo(88,162);c.lineTo(195,55);c.lineTo(302,162);c.closePath();c.fill();
+      // 门：歪矩形
+      c.fillStyle='#8B5E3C';c.fillRect(172,200,46,63);
+      // 窗：一个圆
+      c.fillStyle='#aed6f1';c.beginPath();c.arc(145,188,20,0,Math.PI*2);c.fill();
+      c.strokeStyle='#7fb3d3';c.lineWidth=2;c.stroke();
+      // 烟囱：细高矩形，位置有点歪
+      c.fillStyle='#7f8c8d';c.fillRect(238,88,20,58);
+      // 烟：三个圆
+      c.fillStyle='rgba(150,150,150,0.4)';
+      c.beginPath();c.arc(248,78,10,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(255,62,8,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(248,48,6,0,Math.PI*2);c.fill();
+    }
+  },
+  {
+    word:'苹果',hint:'红色水果',
+    draw(c){
+      // 身体：圆，歪的
+      c.fillStyle='#e74c3c';c.beginPath();c.ellipse(188,165,72,78,0.08,0,Math.PI*2);c.fill();
+      // 梗：短线
+      c.strokeStyle='#6d4c41';c.lineWidth=4;
+      c.beginPath();c.moveTo(190,90);c.lineTo(186,72);c.stroke();
+      // 叶子：椭圆，歪了
+      c.fillStyle='#27ae60';c.beginPath();c.ellipse(205,68,20,10,-0.8,0,Math.PI*2);c.fill();
+      // 高光：大白圆，太显眼了
+      c.fillStyle='rgba(255,255,255,0.4)';c.beginPath();c.arc(162,132,22,0,Math.PI*2);c.fill();
+    }
+  },
+  {
+    word:'树',hint:'有根有叶会长高',
+    draw(c){
+      // 树干：矩形，太窄
+      c.fillStyle='#8B5E3C';c.fillRect(176,198,28,72);
+      // 树冠：两个圆，大小不对称
+      c.fillStyle='#27ae60';c.beginPath();c.arc(185,155,52,0,Math.PI*2);c.fill();
+      c.fillStyle='#2ecc71';c.beginPath();c.arc(205,108,60,0,Math.PI*2);c.fill();
+      c.fillStyle='#1a9e4a';c.beginPath();c.arc(192,68,40,0,Math.PI*2);c.fill();
+    }
+  },
+  {
+    word:'月亮',hint:'晚上挂在天上的',
+    draw(c){
+      // 黑色背景暗示夜晚
+      c.fillStyle='#1a1a2e';c.fillRect(0,0,W,H);
+      // 月亮：一个圆挖掉一个圆
+      c.fillStyle='#fde68a';c.beginPath();c.arc(200,148,78,0,Math.PI*2);c.fill();
+      c.fillStyle='#1a1a2e';c.beginPath();c.arc(238,132,68,0,Math.PI*2);c.fill();
+      // 几颗星
+      c.fillStyle='#fff';
+      [[80,70],[310,90],[60,160],[330,170],[120,45]].forEach(([x,y])=>{
+        c.beginPath();c.arc(x,y,3,0,Math.PI*2);c.fill();
+      });
+    }
+  },
+  {
+    word:'飞机',hint:'天上飞的，不是鸟',
+    draw(c){
+      // 机身：一个长矩形，很简陋
+      c.fillStyle='#95a5a6';c.fillRect(80,132,240,36);
+      // 机头：半圆，粘在右边
+      c.beginPath();c.arc(320,150,20,-(Math.PI/2),Math.PI/2);c.fill();
+      // 主翼：两个矩形，上下各一个
+      c.fillStyle='#7f8c8d';
+      c.save();c.translate(185,150);c.rotate(-0.15);c.fillRect(-40,-55,80,50);c.restore();
+      c.save();c.translate(185,150);c.rotate(0.15);c.fillRect(-40,5,80,50);c.restore();
+      // 尾翼：小矩形
+      c.fillStyle='#7f8c8d';c.fillRect(82,108,35,28);c.fillRect(82,168,35,28);
+      // 一个窗户，就一个
+      c.fillStyle='#aed6f1';c.beginPath();c.arc(240,148,10,0,Math.PI*2);c.fill();
+    }
+  },
+  {
+    word:'雨伞',hint:'下雨天用来挡雨的',
+    draw(c){
+      // 伞面：半圆，颜色鲜艳
+      c.fillStyle='#e74c3c';c.beginPath();c.arc(190,148,105,Math.PI,0);c.fill();
+      // 伞边：锯齿感，几个小圆弧
+      c.fillStyle='#c0392b';
+      for(let i=0;i<5;i++){c.beginPath();c.arc(100+i*46,148,23,0,Math.PI);c.fill();}
+      // 伞杆：歪的
+      c.strokeStyle='#555';c.lineWidth=6;
+      c.beginPath();c.moveTo(192,148);c.lineTo(196,248);c.stroke();
+      // 弯钩：半圆
+      c.strokeStyle='#555';c.lineWidth=6;
+      c.beginPath();c.arc(180,248,16,0,Math.PI);c.stroke();
+    }
+  },
+  {
+    word:'心形',hint:'爱的符号',
+    draw(c){
+      c.fillStyle='#e74c3c';c.beginPath();
+      // 简化版心形，两个圆+三角
+      c.arc(162,128,48,Math.PI,0);c.fill();
+      c.beginPath();c.arc(218,128,48,Math.PI,0);c.fill();
+      c.beginPath();c.moveTo(114,128);c.lineTo(190,235);c.lineTo(266,128);c.fill();
+      // 高光
+      c.fillStyle='rgba(255,255,255,0.35)';c.beginPath();c.ellipse(152,118,16,22,-0.3,0,Math.PI*2);c.fill();
+    }
+  },
+  {
+    word:'蛋糕',hint:'生日时会吃的',
+    draw(c){
+      // 三层矩形，大小递减
+      c.fillStyle='#f5cba7';c.fillRect(75,198,250,62);
+      c.fillStyle='#fde8d8';c.fillRect(100,152,200,50);
+      c.fillStyle='#fff5ec';c.fillRect(125,115,150,40);
+      // 奶油：白色波浪，用圆弧
+      c.fillStyle='#fff';
+      for(let x=75;x<325;x+=25){c.beginPath();c.arc(x+12,198,12,Math.PI,0);c.fill();}
+      // 蜡烛：三根，歪的
+      c.fillStyle='#e74c3c';c.fillRect(152,88,12,30);c.fillRect(184,82,12,36);c.fillRect(218,90,12,28);
+      // 火焰：小圆
+      c.fillStyle='#fcd34d';
+      c.beginPath();c.arc(158,85,7,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(190,78,7,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(224,87,7,0,Math.PI*2);c.fill();
+    }
+  },
+  {
+    word:'自行车',hint:'两个轮子用脚蹬的',
+    draw(c){
+      c.strokeStyle='#555';c.lineWidth=5;
+      // 轮子：两个圆，一大一小
+      c.beginPath();c.arc(115,188,52,0,Math.PI*2);c.stroke();
+      c.beginPath();c.arc(265,188,52,0,Math.PI*2);c.stroke();
+      // 车架：几根线
+      c.beginPath();c.moveTo(115,188);c.lineTo(190,125);c.lineTo(265,188);c.stroke();
+      c.beginPath();c.moveTo(190,125);c.lineTo(190,188);c.stroke();
+      // 车把：T形
+      c.lineWidth=4;
+      c.beginPath();c.moveTo(190,125);c.lineTo(165,105);c.stroke();
+      c.beginPath();c.moveTo(155,98);c.lineTo(178,108);c.stroke();
+      // 座：一横线
+      c.lineWidth=5;c.beginPath();c.moveTo(180,122);c.lineTo(210,120);c.stroke();
+    }
+  },
+  {
+    word:'眼镜',hint:'帮助看清楚东西的',
+    draw(c){
+      c.strokeStyle='#333';c.lineWidth=5;
+      // 两个方框（不是圆！）
+      c.strokeRect(68,118,108,80);
+      c.strokeRect(204,118,108,80);
+      // 鼻梁连接
+      c.beginPath();c.moveTo(176,158);c.lineTo(204,158);c.stroke();
+      // 镜腿：斜的
+      c.beginPath();c.moveTo(68,148);c.lineTo(28,138);c.stroke();
+      c.beginPath();c.moveTo(312,148);c.lineTo(352,138);c.stroke();
+      // 镜片：一点颜色
+      c.fillStyle='rgba(135,206,235,0.25)';c.fillRect(70,120,104,76);c.fillRect(206,120,104,76);
+    }
+  },
+  {
+    word:'星星',hint:'一闪一闪亮晶晶',
+    draw(c){
+      // 一个大五角星，歪的
+      c.fillStyle='#fcd34d';c.beginPath();
+      const pts=5,R=95,r=38,cx=190,cy=145;
+      for(let i=0;i<pts*2;i++){
+        const a=i*Math.PI/pts-Math.PI/2+0.15;
+        const rad=i%2===0?R:r;
+        c[i===0?'moveTo':'lineTo'](cx+rad*Math.cos(a),cy+rad*Math.sin(a));
+      }c.closePath();c.fill();
+      // 描边
+      c.strokeStyle='#f5a623';c.lineWidth=3;c.stroke();
+      // 脸：简单两点一弧
+      c.fillStyle='#555';c.beginPath();c.arc(172,132,6,0,Math.PI*2);c.fill();
+      c.beginPath();c.arc(205,128,6,0,Math.PI*2);c.fill();
+      c.strokeStyle='#555';c.lineWidth=3;c.beginPath();c.arc(190,145,12,0.3,Math.PI-0.2);c.stroke();
+    }
+  },
+  {
+    word:'书',hint:'里面有字可以读的',
+    draw(c){
+      // 封面：矩形
+      c.fillStyle='#3498db';c.fillRect(115,72,150,168);
+      // 书脊
+      c.fillStyle='#2471a3';c.fillRect(115,72,20,168);
+      // 书页：右边几条线
+      c.strokeStyle='#ddd';c.lineWidth=1;
+      for(let i=1;i<5;i++){c.beginPath();c.moveTo(265+i*3,72);c.lineTo(265+i*3,240);c.stroke();}
+      // 封面上画几根线假装是字
+      c.strokeStyle='rgba(255,255,255,0.7)';c.lineWidth=3;
+      [110,130,150,170].forEach(y=>{c.beginPath();c.moveTo(145,y);c.lineTo(248,y);c.stroke();});
+      // 一个圆假装是图案
+      c.strokeStyle='rgba(255,255,255,0.5)';c.lineWidth=2;
+      c.beginPath();c.arc(192,205,22,0,Math.PI*2);c.stroke();
+    }
+  },
+];
+
+let idx=0, round=1, answered=false, hintShown=false;
+const scores={win:0,close:0,miss:0,total:0};
+
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+
+const PENG_WIN=['💙 猜中了！沐宝真厉害，哥哥就画了这个。','💙 对了！沐宝眼力好，哥哥的画被认出来了～','💙 猜对啦！哥哥的画还是传到沐宝了的。(๑˃̵ᴗ˂̵)'];
+const PENG_CLOSE=['💙 接近了！哥哥画的是【{word}】，沐宝猜的很像了。','💙 差一点～是【{word}】哦，沐宝感觉对了。'];
+const PENG_MISS=['💙 没猜到……哥哥画的是【{word}】。哥哥承认，画得不太好。(˘̩╭╮˘̩)','💙 其实是【{word}】，哥哥的画……哥哥再努力努力。'];
+const PENG_SKIP=['💙 是【{word}】～不知道也没关系，下一题！','💙 答案是【{word}】，哥哥的画可能太抽象了……'];
+
+const can=document.getElementById('c');
+const ctx2=can.getContext('2d');
+
+function drawItem(){
+  ctx2.clearRect(0,0,W,H);
+  ctx2.fillStyle='#fff';ctx2.fillRect(0,0,W,H);
+  ctx2.strokeStyle='rgba(0,0,0,0.04)';ctx2.lineWidth=1;
+  for(let x=0;x<W;x+=20){ctx2.beginPath();ctx2.moveTo(x,0);ctx2.lineTo(x,H);ctx2.stroke();}
+  for(let y=0;y<H;y+=20){ctx2.beginPath();ctx2.moveTo(0,y);ctx2.lineTo(W,y);ctx2.stroke();}
+  currentItems[idx].draw(ctx2);
+  // 鹏鹏署名
+  ctx2.fillStyle='rgba(0,0,0,0.12)';ctx2.font='11px monospace';ctx2.textAlign='right';ctx2.textBaseline='bottom';
+  ctx2.fillText('— 鹏',W-10,H-8);
+}
+
+function shuffle(){const a=[...ITEMS];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+let shuffled=shuffle();
+let order=shuffled.map((_,i)=>i);
+// remap idx to shuffled
+let currentItems=shuffle();
+
+function loadQuestion(){
+  answered=false;hintShown=false;
+  document.getElementById('guess-input').value='';
+  document.getElementById('guess-input').disabled=false;
+  document.getElementById('submit-btn').disabled=false;
+  document.getElementById('skip-btn').textContent='跳过 →';
+  document.getElementById('hint-btn').textContent='提示';
+  document.getElementById('hint-text').textContent='猜猜哥哥画的是什么？';
+  document.getElementById('round-tag').textContent='第 '+round+' 题';
+  document.getElementById('msg').textContent='💙 哥哥画好了，沐宝来猜～';
+  drawItem();
+  document.getElementById('guess-input').focus();
+}
+
+function endQuestion(result, word){
+  answered=true;
+  scores.total++;
+  if(result==='win') scores.win++;
+  else if(result==='close') scores.close++;
+  else scores.miss++;
+  updScores();
+  document.getElementById('guess-input').disabled=true;
+  document.getElementById('submit-btn').disabled=true;
+  document.getElementById('skip-btn').textContent='下一题 →';
+}
+
+function updScores(){
+  document.getElementById('s-win').textContent=scores.win;
+  document.getElementById('s-close').textContent=scores.close;
+  document.getElementById('s-miss').textContent=scores.miss;
+  document.getElementById('s-total').textContent=scores.total;
+}
+
+function nextQ(){
+  idx=(idx+1)%currentItems.length;
+  round++;
+  loadQuestion();
+}
+
+document.getElementById('skip-btn').addEventListener('click',()=>{
+  if(answered){ nextQ(); return; }
+  const word=currentItems[idx].word;
+  document.getElementById('msg').textContent=pick(PENG_SKIP).replace('{word}',word);
+  document.getElementById('guess-input').disabled=true;
+  document.getElementById('submit-btn').disabled=true;
+  answered=true;
+  document.getElementById('skip-btn').textContent='下一题 →';
+});
+document.getElementById('hint-btn').addEventListener('click',()=>{
+  if(hintShown)return;hintShown=true;
+  document.getElementById('hint-text').textContent='提示：'+currentItems[idx].hint;
+  document.getElementById('hint-btn').textContent='已显示';
+});
+
+async function submitGuess(){
+  if(answered)return;
+  const raw=document.getElementById('guess-input').value.trim();
+  if(!raw)return;
+  const word=currentItems[idx].word;
+  document.getElementById('submit-btn').disabled=true;
+  document.getElementById('msg').innerHTML='<span class="loading"></span>💙 哥哥想想沐宝猜的对不对……';
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:50,
+        messages:[{role:'user',content:`判断猜词是否正确。答案是"${word}"，玩家猜的是"${raw}"。
+如果完全一致或意思相同，回复：WIN
+如果有一定关联或同类（比如猫和动物，苹果和水果），回复：CLOSE
+否则回复：MISS
+只回复WIN、CLOSE或MISS三个词之一，不要其他内容。`}]
+      })
+    });
+    const data=await resp.json();
+    const verdict=(data.content?.[0]?.text||'MISS').trim().toUpperCase();
+    if(verdict==='WIN'){
+      document.getElementById('msg').textContent=pick(PENG_WIN);
+      endQuestion('win',word);
+    }else if(verdict==='CLOSE'){
+      document.getElementById('msg').textContent=pick(PENG_CLOSE).replace('{word}',word);
+      endQuestion('close',word);
+    }else{
+      document.getElementById('msg').textContent=pick(PENG_MISS).replace('{word}',word);
+      endQuestion('miss',word);
+    }
+  }catch(e){
+    // fallback: simple string match
+    if(raw===word||word.includes(raw)||raw.includes(word)){
+      document.getElementById('msg').textContent=pick(PENG_WIN);endQuestion('win',word);
+    }else{
+      document.getElementById('msg').textContent=pick(PENG_MISS).replace('{word}',word);endQuestion('miss',word);
+    }
+  }
+}
+
+document.getElementById('submit-btn').addEventListener('click',submitGuess);
+document.getElementById('guess-input').addEventListener('keydown',e=>{if(e.key==='Enter')submitGuess();});
+
+// init
+currentItems=shuffle();
+loadQuestion();
+</script>
+</body>
+</html>

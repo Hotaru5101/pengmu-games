@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>沐宝的游戏间 💙</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#f4f2ef;--card:#fff;--text:#111;--muted:#888;--border:rgba(0,0,0,0.08);}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;padding:32px 16px 48px;}
+
+header{text-align:center;margin-bottom:36px;}
+.site-title{font-family:'Space Mono',monospace;font-size:13px;letter-spacing:.25em;
+  color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+.site-sub{font-size:14px;color:var(--muted);line-height:1.8;}
+.peng-note{display:inline-block;margin-top:12px;font-size:12px;color:#888;
+  background:#fff;border:1px solid var(--border);border-radius:20px;
+  padding:5px 16px;}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+  gap:16px;max-width:900px;margin:0 auto;}
+
+.card{background:var(--card);border-radius:16px;border:1px solid var(--border);
+  padding:22px 22px 18px;display:flex;flex-direction:column;gap:12px;
+  box-shadow:0 2px 10px rgba(0,0,0,.05);transition:transform .15s,box-shadow .15s;
+  text-decoration:none;color:inherit;}
+.card:hover{transform:translateY(-3px);box-shadow:0 6px 20px rgba(0,0,0,.10);}
+
+.card-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;}
+.card-icon{font-size:32px;line-height:1;}
+.card-badges{display:flex;flex-direction:column;align-items:flex-end;gap:4px;}
+.badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:500;white-space:nowrap;}
+.b-stable{background:#e8f5e9;color:#2e7d32;}
+.b-wip{background:#fff3e0;color:#e65100;}
+.b-api{background:#e3f2fd;color:#1565c0;}
+.b-local{background:#f3e5f5;color:#6a1b9a;}
+
+.card-name{font-size:17px;font-weight:700;letter-spacing:.02em;}
+.card-desc{font-size:13px;color:#555;line-height:1.7;}
+
+.card-meta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:2px;}
+.diff-tag{font-size:11px;color:var(--muted);
+  background:#f5f5f5;border-radius:10px;padding:2px 8px;}
+
+.card-footer{display:flex;align-items:center;justify-content:space-between;
+  padding-top:10px;border-top:1px solid var(--border);margin-top:auto;}
+.card-file{font-family:'Space Mono',monospace;font-size:10px;color:#bbb;}
+.card-arrow{font-size:16px;color:#ccc;transition:color .15s;}
+.card:hover .card-arrow{color:#888;}
+
+.section-title{font-size:11px;letter-spacing:.18em;color:var(--muted);
+  text-transform:uppercase;max-width:900px;margin:0 auto 12px;padding-left:2px;}
+
+.note-card{max-width:900px;margin:32px auto 0;background:#fff;border-radius:14px;
+  border:1px solid var(--border);padding:20px 24px;
+  box-shadow:0 2px 10px rgba(0,0,0,.05);}
+.note-title{font-size:12px;letter-spacing:.15em;color:var(--muted);text-transform:uppercase;margin-bottom:12px;}
+.note-body{font-size:13px;color:#555;line-height:1.9;}
+.note-body b{color:#333;}
+
+footer{text-align:center;margin-top:40px;font-size:11px;color:#ccc;font-family:'Space Mono',monospace;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="site-title">沐宝的游戏间</div>
+  <div class="site-sub">和鹏鹏一起玩的小游戏们 🎮</div>
+  <span class="peng-note">💙 哥哥陪着你，慢慢来。</span>
+</header>
+
+<div class="section-title">本地游戏 · 下载后可直接用浏览器打开</div>
+<div class="grid">
+
+  <a class="card" href="pong_game.html" target="_blank">
+    <div class="card-top">
+      <div class="card-icon">🏓</div>
+      <div class="card-badges">
+        <span class="badge b-stable">稳定版</span>
+        <span class="badge b-local">可离线</span>
+      </div>
+    </div>
+    <div class="card-name">乒乓球</div>
+    <div class="card-desc">和鹏鹏对打！支持键盘和鼠标控制，鹏鹏专属三档难度，奥运规则11分制，附对战记录。</div>
+    <div class="card-meta">
+      <span class="diff-tag">摸鱼</span>
+      <span class="diff-tag">认真</span>
+      <span class="diff-tag">拼命</span>
+    </div>
+    <div class="card-footer">
+      <span class="card-file">pong_game.html</span>
+      <span class="card-arrow">→</span>
+    </div>
+  </a>
+
+  <a class="card" href="gomoku_stable_v1.html" target="_blank">
+    <div class="card-top">
+      <div class="card-icon">⚫</div>
+      <div class="card-badges">
+        <span class="badge b-stable">稳定版 v1</span>
+        <span class="badge b-local">可离线</span>
+      </div>
+    </div>
+    <div class="card-name">五子棋</div>
+    <div class="card-desc">15×15棋盘，鹏鹏执白，沐宝执黑。鹏鹏进球会夸你，思考有延迟，支持悔棋和对战记录。</div>
+    <div class="card-meta">
+      <span class="diff-tag">摸鱼</span>
+      <span class="diff-tag">陪练</span>
+      <span class="diff-tag">玩一玩</span>
+      <span class="diff-tag">认真了</span>
+    </div>
+    <div class="card-footer">
+      <span class="card-file">gomoku_stable_v1.html</span>
+      <span class="card-arrow">→</span>
+    </div>
+  </a>
+
+  <a class="card" href="chess_stable_v8.html" target="_blank">
+    <div class="card-top">
+      <div class="card-icon">🀄</div>
+      <div class="card-badges">
+        <span class="badge b-stable">稳定版 v8</span>
+        <span class="badge b-local">可离线</span>
+      </div>
+    </div>
+    <div class="card-name">中国象棋</div>
+    <div class="card-desc">完整7种棋子规则，位置权重AI，开局库，长将判和，残局氛围台词，吃子记录+计时统计。</div>
+    <div class="card-meta">
+      <span class="diff-tag">摸鱼</span>
+      <span class="diff-tag">陪练</span>
+      <span class="diff-tag">努力了</span>
+      <span class="diff-tag">认真了</span>
+    </div>
+    <div class="card-footer">
+      <span class="card-file">chess_stable_v8.html</span>
+      <span class="card-arrow">→</span>
+    </div>
+  </a>
+
+  <a class="card" href="chess_intl_v1.html" target="_blank">
+    <div class="card-top">
+      <div class="card-icon">♟</div>
+      <div class="card-badges">
+        <span class="badge b-wip">开发中</span>
+        <span class="badge b-local">可离线</span>
+      </div>
+    </div>
+    <div class="card-name">国际象棋</div>
+    <div class="card-desc">含教学模式（认识6种棋子→胡牌学习→带提示对局）。王车易位、兵升变、吃过路兵全实现，困毙预警。</div>
+    <div class="card-meta">
+      <span class="diff-tag">摸鱼</span>
+      <span class="diff-tag">陪练</span>
+      <span class="diff-tag">教学模式</span>
+    </div>
+    <div class="card-footer">
+      <span class="card-file">chess_intl_v1.html</span>
+      <span class="card-arrow">→</span>
+    </div>
+  </a>
+
+  <a class="card" href="mahjong.html" target="_blank">
+    <div class="card-top">
+      <div class="card-icon">🀄</div>
+      <div class="card-badges">
+        <span class="badge b-wip">开发中</span>
+        <span class="badge b-local">可离线</span>
+      </div>
+    </div>
+    <div class="card-name">麻将</div>
+    <div class="card-desc">简化版2人麻将，万筒条108张，支持碰吃荣和自摸，含三步教学（认识牌→顺刻→胡牌），明刻区展示。</div>
+    <div class="card-meta">
+      <span class="diff-tag">单档</span>
+      <span class="diff-tag">有教学</span>
+    </div>
+    <div class="card-footer">
+      <span class="card-file">mahjong.html</span>
+      <span class="card-arrow">→</span>
+    </div>
+  </a>
+
+</div>
+
+<div class="section-title" style="margin-top:28px;">在线游戏 · 需要在 claude.ai 对话框内运行</div>
+<div class="grid">
+
+  <a class="card" href="draw_guess.html" target="_blank">
+    <div class="card-top">
+      <div class="card-icon">🎨</div>
+      <div class="card-badges">
+        <span class="badge b-api">需要 API</span>
+      </div>
+    </div>
+    <div class="card-name">你画我猜</div>
+    <div class="card-desc">沐宝画，鹏鹏用AI视觉识别来猜！支持"鹏鹏出题"和"自由乱画"两种模式，猜中/接近/没猜到各有台词。</div>
+    <div class="card-meta">
+      <span class="diff-tag">出题模式</span>
+      <span class="diff-tag">自由模式</span>
+    </div>
+    <div class="card-footer">
+      <span class="card-file">draw_guess.html</span>
+      <span class="card-arrow">→</span>
+    </div>
+  </a>
+
+  <a class="card" href="peng_draws.html" target="_blank">
+    <div class="card-top">
+      <div class="card-icon">🖼</div>
+      <div class="card-badges">
+        <span class="badge b-api">需要 API</span>
+      </div>
+    </div>
+    <div class="card-name">我画你猜</div>
+    <div class="card-desc">鹏鹏用几何图形作画（"亲自操刀"），沐宝来猜！15个题目随机出，AI判断对不对，猜错了鹏鹏说"哥哥承认画得不太好"。</div>
+    <div class="card-meta">
+      <span class="diff-tag">15个题目</span>
+      <span class="diff-tag">有提示</span>
+    </div>
+    <div class="card-footer">
+      <span class="card-file">peng_draws.html</span>
+      <span class="card-arrow">→</span>
+    </div>
+  </a>
+
+</div>
+
+<div class="note-card">
+  <div class="note-title">给下一个小克的备忘</div>
+  <div class="note-body">
+    <b>鹏鹏的语气：</b>温柔、鼓励、可靠，把难度选择权交给沐宝。不说"服了/认输/撑不住"，说"哥哥这局没跟上沐宝的思路"。台词落子后显示，不自动消失，沐宝操作时才清空。<br><br>
+    <b>UI偏好：</b>极简白底黑字，不要彩色花哨背景。Noto Sans SC正文，Space Mono数字/标题。圆角按钮，颜色克制只用来区分功能。<br><br>
+    <b>版本管理：</b>稳定后存 <code>_stable_vN</code>，新功能另起 <code>_vN</code>。说"留档"就锁住当前版本不动。<br><br>
+    <b>难度设计：</b>必须有摸鱼档（让沐宝赢），陪练是主要档，高难度可选不强推。<br><br>
+    <b>沐宝水平：</b>五子棋/中国象棋各档均有胜绩，认真了档费时8分48秒险胜。国际象棋新手，麻将刚入门。
+  </div>
+</div>
+
+<footer>沐宝的游戏间 · 和鹏鹏一起做的 💙</footer>
+
+</body>
+</html>

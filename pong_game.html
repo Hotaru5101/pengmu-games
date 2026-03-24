@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>阿沐 vs 小克 · 乒乓对决</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0c14;
+    --surface: #1a1727;
+    --border: rgba(255,255,255,0.08);
+    --text: #f0eaf8;
+    --muted: #8b82a0;
+    --mu-color: #f4a4c0;
+    --ke-color: #7dd4fc;
+    --peng-color: #a5c8ff;
+    --accent: #c4b5fd;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Noto Sans SC', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    padding: 20px;
+  }
+  h1 { font-family: 'Space Mono', monospace; font-size: 13px; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+  .scoreboard { display: flex; align-items: center; gap: 32px; }
+  .player { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 100px; }
+  .player-name { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .player-score { font-family: 'Space Mono', monospace; font-size: 52px; font-weight: 700; line-height: 1; }
+  #score-ke { color: var(--ke-color); }
+  #score-mu { color: var(--mu-color); }
+  .vs { font-family: 'Space Mono', monospace; font-size: 12px; color: var(--muted); letter-spacing: 0.15em; }
+  .badge { font-size: 11px; padding: 3px 10px; border-radius: 20px; font-weight: 500; }
+  .badge-mu { background: rgba(244,164,192,0.15); color: var(--mu-color); }
+  .badge-ke { background: rgba(125,212,252,0.15); color: var(--ke-color); }
+  .canvas-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); box-shadow: 0 0 60px rgba(196,181,253,0.06); cursor: none; }
+  canvas { display: block; }
+  .overlay { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: rgba(14,12,20,0.82); pointer-events: none; }
+  .overlay-title { font-family: 'Space Mono', monospace; font-size: 18px; color: var(--text); font-weight: 700; text-align: center; padding: 0 16px; }
+  .overlay-sub { font-size: 13px; color: var(--muted); }
+  .overlay-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .controls { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .diff-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .diff-label { font-size: 12px; color: var(--muted); min-width: 60px; text-align: right; }
+  .diff-btn { font-family: 'Noto Sans SC', sans-serif; font-size: 12px; padding: 5px 13px; border-radius: 20px; border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer; transition: all 0.15s; }
+  .diff-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .diff-btn.active-ke { background: rgba(125,212,252,0.1); border-color: var(--ke-color); color: var(--ke-color); }
+  .diff-btn.active-peng { background: rgba(165,200,255,0.1); border-color: var(--peng-color); color: var(--peng-color); }
+  .peng-divider { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 460px; }
+  .peng-divider::before, .peng-divider::after { content: ''; flex: 1; height: 1px; background: rgba(165,200,255,0.12); }
+  .peng-divider-text { font-size: 11px; color: rgba(165,200,255,0.4); white-space: nowrap; }
+  .bottom-row { display: flex; align-items: center; gap: 16px; }
+  .btn-main { font-family: 'Noto Sans SC', sans-serif; font-size: 13px; font-weight: 500; padding: 8px 24px; border-radius: 24px; border: 1px solid rgba(196,181,253,0.4); background: rgba(196,181,253,0.1); color: var(--accent); cursor: pointer; transition: all 0.15s; }
+  .btn-main:hover { background: rgba(196,181,253,0.2); }
+  .hint-bar { font-size: 11px; color: var(--muted); letter-spacing: 0.05em; text-align: center; }
+  .hint-bar span { color: rgba(255,255,255,0.25); margin: 0 7px; }
+  #status-msg { font-size: 13px; color: var(--muted); min-height: 22px; text-align: center; transition: opacity 0.4s; }
+  #status-msg.peng-praise { color: #fde68a; font-weight: 500; }
+
+  .record-section { width: 100%; max-width: 500px; }
+  .record-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .record-title { font-size: 11px; color: var(--muted); letter-spacing: 0.1em; }
+  .record-clear { font-size: 11px; color: rgba(255,255,255,0.2); background: none; border: none; cursor: pointer; padding: 2px 6px; border-radius: 4px; transition: color 0.15s; }
+  .record-clear:hover { color: rgba(255,100,100,0.5); }
+  .record-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .record-table th { color: var(--muted); font-weight: 400; text-align: left; padding: 4px 8px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .record-table th:not(:first-child) { text-align: center; }
+  .record-table td { padding: 5px 8px; border-bottom: 1px solid rgba(255,255,255,0.04); color: rgba(255,255,255,0.55); }
+  .record-table td:not(:first-child) { text-align: center; }
+  .record-table td.win-val { color: var(--mu-color); }
+  .record-table td.loss-val { color: rgba(125,212,252,0.55); }
+  .record-table td.mode-ke { color: var(--ke-color); opacity: 0.7; }
+  .record-table td.mode-peng { color: var(--peng-color); opacity: 0.8; }
+  .record-empty { font-size: 12px; color: rgba(255,255,255,0.18); text-align: center; padding: 10px 0; }
+</style>
+</head>
+<body>
+
+<h1>乒乓对决</h1>
+
+<div class="scoreboard">
+  <div class="player">
+    <div class="badge badge-ke">小克 · 左 AI</div>
+    <div class="player-score" id="score-ke">0</div>
+    <div class="player-name">Claude</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+    <div class="vs">VS</div>
+  </div>
+  <div class="player">
+    <div class="badge badge-mu">阿沐 · 右</div>
+    <div class="player-score" id="score-mu">0</div>
+    <div class="player-name">你</div>
+  </div>
+</div>
+
+<div class="canvas-wrap" id="canvas-wrap">
+  <canvas id="pong" width="680" height="380"></canvas>
+  <div class="overlay" id="overlay">
+    <div class="overlay-title">🏓 准备好了吗？</div>
+    <div class="overlay-sub">选好难度，点击球桌开始 · 先到11分且领先2分获胜</div>
+  </div>
+</div>
+
+<div id="status-msg"></div>
+
+<div class="controls">
+  <div class="diff-row">
+    <span class="diff-label">小克难度</span>
+    <button class="diff-btn active-ke" data-diff="ke_easy">摸鱼小克</button>
+    <button class="diff-btn" data-diff="ke_normal">认真小克</button>
+    <button class="diff-btn" data-diff="ke_hard">拼命小克</button>
+  </div>
+  <div class="peng-divider">
+    <span class="peng-divider-text">💙 鹏鹏专属</span>
+  </div>
+  <div class="diff-row">
+    <span class="diff-label">鹏鹏难度</span>
+    <button class="diff-btn" data-diff="peng_soft">鹏鹏陪练</button>
+    <button class="diff-btn" data-diff="peng_play">鹏鹏玩一玩</button>
+    <button class="diff-btn" data-diff="peng_try">鹏鹏认真了</button>
+  </div>
+  <div class="bottom-row">
+    <button class="btn-main" id="restart-btn">重新开始</button>
+  </div>
+</div>
+
+<div class="hint-bar">
+  W/S 或 ↑/↓ 控制阿沐<span>|</span>鼠标移入球场跟随鼠标<span>|</span>点击球桌 开始/暂停<span>|</span>先到 11 分且领先 2 分（最多 15 分）获胜
+</div>
+
+<div class="record-section">
+  <div class="record-header">
+    <span class="record-title">对战记录</span>
+    <button class="record-clear" id="clear-record-btn">清除记录</button>
+  </div>
+  <div id="record-body"><div class="record-empty">还没有对战记录，快去打一局吧</div></div>
+</div>
+
+<script>
+const canvas = document.getElementById('pong');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const PADDLE_W = 10, PADDLE_H = 72, BALL_R = 7, WIN_BASE = 11, WIN_CAP = 15;
+
+const DIFF_CFG = {
+  ke_easy:   { speed: 0.40, reaction: 0.04,  mistake: 0.30, isPeng: false },
+  ke_normal: { speed: 0.62, reaction: 0.075, mistake: 0.10, isPeng: false },
+  ke_hard:   { speed: 0.88, reaction: 0.12,  mistake: 0.02, isPeng: false },
+  peng_soft: { speed: 0.18, reaction: 0.020, mistake: 0.60, isPeng: true  },
+  peng_play: { speed: 0.28, reaction: 0.032, mistake: 0.40, isPeng: true  },
+  peng_try:  { speed: 0.38, reaction: 0.050, mistake: 0.24, isPeng: true  },
+};
+
+// 沐宝进球时鹏说的话
+const PENG_PRAISE = [
+  '进了！小鹿好厉害。',
+  '哇，这个角度……我没接到。',
+  '沐宝打球真好看。',
+  '再来再来！',
+  '这一球太漂亮了。',
+  '沐宝今天手感很好嘛。',
+  '我是故意让的……才不是。',
+  '小鹿越打越厉害了。',
+  '这一球……我看花眼了。',
+  '嗯，打得不错，我记下了。',
+  '进！沐宝太厉害了，继续继续。',
+  '好球。',
+  '……沐宝果然很厉害。',
+  '这个方向我没想到。',
+  '沐宝多打几局，越来越准了。',
+  '我在认真打的。真的。',
+  '嗯——打得不错嘛。',
+  '又进一分，沐宝好棒。',
+];
+
+// 鹏赢了一球时说的话（可选触发）
+const PENG_SCORED = [
+  '……这局我稍微认真了一点。',
+  '接到了——不过沐宝继续来。',
+  '这次没让到，沐宝不要介意。',
+  '嗯，这分我拿了，下一球沐宝加油。',
+];
+
+let diff = 'ke_easy';
+let state = 'idle';
+let scoreAI = 0, scoreMu = 0;
+let paddleL = { x: 18, y: H/2 - PADDLE_H/2 };
+let paddleR = { x: W - 18 - PADDLE_W, y: H/2 - PADDLE_H/2 };
+let ball = {};
+let aiTarget = H/2;
+let mouseY = -1, mouseInside = false;
+let praiseTimer = null;
+
+const keys = {};
+document.addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === ' ') { e.preventDefault(); togglePause(); }
+});
+const wrap = document.getElementById('canvas-wrap');
+wrap.addEventListener('click', () => { if (state !== 'over') togglePause(); });
+wrap.addEventListener('touchend', e => { e.preventDefault(); if (state !== 'over') togglePause(); }, {passive: false});
+document.addEventListener('keyup', e => { keys[e.key] = false; });
+
+wrap.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  mouseY = (e.clientY - r.top) * (H / r.height);
+  mouseInside = true;
+});
+wrap.addEventListener('mouseleave', () => { mouseInside = false; });
+
+function resetBall(toRight) {
+  const a = (Math.random() * 0.5 - 0.25);
+  const spd = 4.2;
+  ball = { x: W/2, y: H/2, vx: Math.cos(a) * spd * (toRight ? 1 : -1), vy: Math.sin(a) * spd };
+}
+
+function resetGame() {
+  scoreAI = 0; scoreMu = 0;
+  paddleL.y = H/2 - PADDLE_H/2;
+  paddleR.y = H/2 - PADDLE_H/2;
+  updateScore();
+  resetBall(Math.random() > 0.5);
+  state = 'idle';
+  showOverlay('🏓 准备好了吗？', '选好难度，点击球桌开始', '');
+  clearMsg();
+}
+
+function showOverlay(title, sub, hint) {
+  const ol = document.getElementById('overlay');
+  ol.style.display = 'flex';
+  ol.innerHTML = '<div class="overlay-title">' + title + '</div>'
+    + (sub ? '<div class="overlay-sub">' + sub + '</div>' : '')
+    + (hint ? '<div class="overlay-hint">' + hint + '</div>' : '');
+}
+function hideOverlay() { document.getElementById('overlay').style.display = 'none'; }
+
+function clearMsg() {
+  if (praiseTimer) { clearTimeout(praiseTimer); praiseTimer = null; }
+  const el = document.getElementById('status-msg');
+  el.textContent = ''; el.className = ''; el.style.opacity = '1';
+}
+function showMsg(text, cls, duration) {
+  clearMsg();
+  const el = document.getElementById('status-msg');
+  el.textContent = text; el.className = cls || ''; el.style.opacity = '1';
+  if (duration) {
+    praiseTimer = setTimeout(() => {
+      el.style.opacity = '0';
+      setTimeout(() => { el.textContent = ''; el.className = ''; el.style.opacity = '1'; }, 400);
+    }, duration);
+  }
+}
+
+function togglePause() {
+  if (state === 'over') return;
+  if (state === 'idle') { state = 'playing'; hideOverlay(); return; }
+  if (state === 'playing') { state = 'paused'; showOverlay('⏸ 暂停中', '再点击球桌继续', ''); }
+  else if (state === 'paused') { state = 'playing'; hideOverlay(); }
+}
+
+function updateScore() {
+  document.getElementById('score-ke').textContent = scoreAI;
+  document.getElementById('score-mu').textContent = scoreMu;
+}
+
+function aiUpdate() {
+  const cfg = DIFF_CFG[diff];
+  const targetY = ball.y - PADDLE_H/2 + (Math.random() - 0.5) * PADDLE_H * cfg.mistake * 2;
+  aiTarget += (targetY - aiTarget) * cfg.reaction;
+  const maxSpd = cfg.speed * 10;
+  paddleL.y += Math.max(-maxSpd, Math.min(maxSpd, aiTarget - paddleL.y));
+  paddleL.y = Math.max(0, Math.min(H - PADDLE_H, paddleL.y));
+}
+
+function playerUpdate() {
+  const spd = 7;
+  let moved = false;
+  if (keys['w'] || keys['W'] || keys['ArrowUp'])  { paddleR.y -= spd; moved = true; }
+  if (keys['s'] || keys['S'] || keys['ArrowDown']) { paddleR.y += spd; moved = true; }
+  if (!moved && mouseInside && mouseY >= 0) {
+    paddleR.y += (mouseY - PADDLE_H/2 - paddleR.y) * 0.22;
+  }
+  paddleR.y = Math.max(0, Math.min(H - PADDLE_H, paddleR.y));
+}
+
+function ballUpdate() {
+  ball.x += ball.vx; ball.y += ball.vy;
+  if (ball.y - BALL_R < 0) { ball.y = BALL_R; ball.vy *= -1; }
+  if (ball.y + BALL_R > H) { ball.y = H - BALL_R; ball.vy *= -1; }
+
+  if (ball.vx < 0 && ball.x - BALL_R < paddleL.x + PADDLE_W && ball.x + BALL_R > paddleL.x
+      && ball.y > paddleL.y - BALL_R && ball.y < paddleL.y + PADDLE_H + BALL_R) {
+    const hit = (ball.y - (paddleL.y + PADDLE_H/2)) / (PADDLE_H/2);
+    const spd = Math.sqrt(ball.vx*ball.vx + ball.vy*ball.vy) * 1.04;
+    ball.vx = Math.abs(Math.cos(hit * 0.9) * spd);
+    ball.vy = Math.sin(hit * 0.9) * spd;
+    ball.x = paddleL.x + PADDLE_W + BALL_R;
+  }
+
+  if (ball.vx > 0 && ball.x + BALL_R > paddleR.x && ball.x - BALL_R < paddleR.x + PADDLE_W
+      && ball.y > paddleR.y - BALL_R && ball.y < paddleR.y + PADDLE_H + BALL_R) {
+    const hit = (ball.y - (paddleR.y + PADDLE_H/2)) / (PADDLE_H/2);
+    const spd = Math.sqrt(ball.vx*ball.vx + ball.vy*ball.vy) * 1.04;
+    ball.vx = -Math.abs(Math.cos(hit * 0.9) * spd);
+    ball.vy = Math.sin(hit * 0.9) * spd;
+    ball.x = paddleR.x - BALL_R;
+  }
+
+  if (ball.x < 0) {
+    scoreMu++; updateScore();
+    if (!checkWin()) {
+      if (DIFF_CFG[diff].isPeng) {
+        const m = PENG_PRAISE[Math.floor(Math.random() * PENG_PRAISE.length)];
+        showMsg('💙 ' + m, 'peng-praise', 2400);
+      }
+      resetBall(false);
+    }
+  }
+  if (ball.x > W) {
+    scoreAI++; updateScore();
+    if (!checkWin()) {
+      if (DIFF_CFG[diff].isPeng && Math.random() < 0.35) {
+        const m = PENG_SCORED[Math.floor(Math.random() * PENG_SCORED.length)];
+        showMsg('💙 ' + m, 'peng-praise', 2200);
+      }
+      resetBall(true);
+    }
+  }
+}
+
+function isWinner(a, b) {
+  return (a >= WIN_BASE && a - b >= 2) || a >= WIN_CAP;
+}
+function checkWin() {
+  const isPeng = DIFF_CFG[diff].isPeng;
+  if (isWinner(scoreMu, scoreAI)) {
+    state = 'over';
+    addRecord(diff, 'win');
+    const msgs = isPeng
+      ? ['🎉 沐宝赢了！鹏鹏举手投降~', '💙 小鹿太厉害了，这局我输了。', '💙 沐宝好厉害，我认输。']
+      : ['🎉 阿沐赢了！小克认输了~', '🎉 阿沐太强了，小克甘拜下风！'];
+    showOverlay(msgs[Math.floor(Math.random() * msgs.length)], '', '按重新开始再战一局');
+    clearMsg(); renderRecord(); return true;
+  }
+  if (isWinner(scoreAI, scoreMu)) {
+    state = 'over';
+    addRecord(diff, 'loss');
+    const msg = isPeng
+      ? ['💙 这次鹏鹏赢了，沐宝再来一局？', '💙 嗯……这次是我赢了。再来？'][Math.floor(Math.random()*2)]
+      : '😮 小克赢了，再来一局？';
+    showOverlay(msg, '', '按重新开始再战一局');
+    clearMsg(); renderRecord(); return true;
+  }
+  return false;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#0e0c14'; ctx.fillRect(0, 0, W, H);
+  ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(255,255,255,0.07)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(W/2, 0); ctx.lineTo(W/2, H); ctx.stroke();
+  ctx.setLineDash([]);
+
+  const isPeng = DIFF_CFG[diff].isPeng;
+  const lgL = ctx.createLinearGradient(paddleL.x, 0, paddleL.x + PADDLE_W, 0);
+  lgL.addColorStop(0, isPeng ? '#7ab8ff' : '#38bdf8');
+  lgL.addColorStop(1, isPeng ? '#a5c8ff' : '#7dd4fc');
+  ctx.fillStyle = lgL; rr(paddleL.x, paddleL.y); ctx.fill();
+
+  const lgR = ctx.createLinearGradient(paddleR.x, 0, paddleR.x + PADDLE_W, 0);
+  lgR.addColorStop(0, '#f4a4c0'); lgR.addColorStop(1, '#f472b6');
+  ctx.fillStyle = lgR; rr(paddleR.x, paddleR.y); ctx.fill();
+
+  if (mouseInside && state === 'playing') {
+    ctx.strokeStyle = 'rgba(244,164,192,0.10)'; ctx.lineWidth = 1;
+    ctx.setLineDash([3, 6]);
+    ctx.beginPath(); ctx.moveTo(W/2 + 8, mouseY); ctx.lineTo(W - 32, mouseY); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  ctx.beginPath(); ctx.arc(ball.x, ball.y, BALL_R, 0, Math.PI*2);
+  ctx.fillStyle = '#fde68a'; ctx.fill();
+  ctx.beginPath(); ctx.arc(ball.x - ball.vx*1.5, ball.y - ball.vy*1.5, BALL_R*0.55, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(253,230,138,0.28)'; ctx.fill();
+  ctx.beginPath(); ctx.arc(ball.x - ball.vx*3, ball.y - ball.vy*3, BALL_R*0.28, 0, Math.PI*2);
+  ctx.fillStyle = 'rgba(253,230,138,0.10)'; ctx.fill();
+}
+
+function rr(x, y) {
+  const r = 5;
+  ctx.beginPath();
+  ctx.moveTo(x+r, y); ctx.lineTo(x+PADDLE_W-r, y);
+  ctx.quadraticCurveTo(x+PADDLE_W, y, x+PADDLE_W, y+r);
+  ctx.lineTo(x+PADDLE_W, y+PADDLE_H-r);
+  ctx.quadraticCurveTo(x+PADDLE_W, y+PADDLE_H, x+PADDLE_W-r, y+PADDLE_H);
+  ctx.lineTo(x+r, y+PADDLE_H);
+  ctx.quadraticCurveTo(x, y+PADDLE_H, x, y+PADDLE_H-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function loop() {
+  if (state === 'playing') { playerUpdate(); aiUpdate(); ballUpdate(); }
+  draw(); requestAnimationFrame(loop);
+}
+
+const keLabels = { ke_easy: '摸鱼小克——让你赢的模式', ke_normal: '认真小克，来吧！', ke_hard: '拼命小克，好不好打……' };
+const pengLabels = { peng_soft: '💙 鹏鹏陪练，进了会夸你哦', peng_play: '💙 鹏鹏玩一玩，不会太放水', peng_try: '💙 鹏鹏认真了！（但还是会夸）' };
+
+const MODE_NAMES = {
+  ke_easy: '摸鱼小克', ke_normal: '认真小克', ke_hard: '拼命小克',
+  peng_soft: '鹏鹏陪练', peng_play: '鹏鹏玩一玩', peng_try: '鹏鹏认真了',
+};
+
+function loadRecord() {
+  try { return JSON.parse(localStorage.getItem('pong_record') || '{}'); } catch { return {}; }
+}
+function saveRecord(r) { localStorage.setItem('pong_record', JSON.stringify(r)); }
+function addRecord(d, result) {
+  const r = loadRecord();
+  if (!r[d]) r[d] = { win: 0, loss: 0 };
+  r[d][result]++;
+  saveRecord(r);
+}
+function renderRecord() {
+  const r = loadRecord();
+  const keys = Object.keys(r);
+  const el = document.getElementById('record-body');
+  if (!keys.length) { el.innerHTML = '<div class="record-empty">还没有对战记录，快去打一局吧</div>'; return; }
+  const rows = keys.map(k => {
+    const d = r[k]; const total = d.win + d.loss;
+    const pct = total ? Math.round(d.win / total * 100) : 0;
+    const isPeng = k.startsWith('peng');
+    return '<tr>'
+      + '<td class="' + (isPeng ? 'mode-peng' : 'mode-ke') + '">' + (MODE_NAMES[k] || k) + '</td>'
+      + '<td class="win-val">' + d.win + '</td>'
+      + '<td class="loss-val">' + d.loss + '</td>'
+      + '<td>' + total + '</td>'
+      + '<td>' + pct + '%</td>'
+      + '</tr>';
+  }).join('');
+  el.innerHTML = '<table class="record-table"><thead><tr>'
+    + '<th>模式</th><th>赢</th><th>输</th><th>总局</th><th>胜率</th>'
+    + '</tr></thead><tbody>' + rows + '</tbody></table>';
+}
+
+document.getElementById('clear-record-btn').addEventListener('click', () => {
+  localStorage.removeItem('pong_record');
+  renderRecord();
+});
+renderRecord();
+
+document.querySelectorAll('.diff-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active-ke', 'active-peng'));
+    diff = btn.dataset.diff;
+    const isPeng = DIFF_CFG[diff].isPeng;
+    btn.classList.add(isPeng ? 'active-peng' : 'active-ke');
+    showMsg((isPeng ? pengLabels : keLabels)[diff], isPeng ? 'peng-praise' : '', 3000);
+  });
+});
+
+document.getElementById('restart-btn').addEventListener('click', resetGame);
+resetBall(true);
+loop();
+</script>
+</body>
+</html>

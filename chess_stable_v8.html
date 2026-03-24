@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>象棋 · 阿沐 vs 鹏鹏</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f5f5;--text:#111;--muted:#555;--border:rgba(0,0,0,0.1);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:12px;}
+h1{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;}
+.top-bar{display:flex;align-items:center;gap:20px;}
+.player{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:72px;}
+.player-badge{font-size:11px;padding:2px 10px;border-radius:20px;font-weight:500;}
+.badge-red{background:rgba(180,0,0,.08);color:#c00;}
+.badge-blk{background:rgba(0,0,0,.07);color:#333;}
+.player-label{font-size:12px;color:var(--muted);}
+.turn-dot{width:8px;height:8px;border-radius:50%;background:transparent;border:1.5px solid #ccc;transition:all .2s;}
+.turn-dot.active-red{background:#cc2200;border-color:#cc2200;}
+.turn-dot.active-blk{background:#222;border-color:#222;}
+.vs{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+#ginfo{font-size:11px;color:var(--muted);white-space:nowrap;text-align:center;}
+#timer{font-family:'Space Mono',monospace;font-size:13px;color:var(--muted);letter-spacing:.08em;min-width:52px;text-align:center;}
+.board-wrap{border-radius:10px;overflow:hidden;border:1px solid var(--border);
+  box-shadow:0 0 32px rgba(0,0,0,.07);cursor:pointer;touch-action:none;}
+canvas{display:block;}
+#msg{font-size:13px;color:#333;min-height:20px;text-align:center;transition:opacity .35s;font-weight:500;padding:0 8px;}
+.controls{display:flex;flex-direction:column;align-items:center;gap:10px;}
+.diff-row{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:center;}
+.diff-label{font-size:12px;color:var(--muted);}
+.diff-btn{font-family:'Noto Sans SC',sans-serif;font-size:12px;padding:5px 12px;border-radius:20px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.diff-btn:hover{border-color:#444;color:#222;}
+.diff-btn.active{background:rgba(0,0,0,.07);border-color:rgba(0,0,0,.35);color:#222;}
+.btn-row{display:flex;gap:10px;}
+.btn-main{font-family:'Noto Sans SC',sans-serif;font-size:13px;font-weight:500;padding:7px 20px;
+  border-radius:22px;border:1px solid rgba(0,0,0,.2);background:rgba(0,0,0,.05);color:#333;cursor:pointer;transition:all .15s;}
+.btn-main:hover{background:rgba(0,0,0,.1);}
+.record-section{width:100%;max-width:360px;}
+.record-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;}
+.record-title{font-size:11px;color:var(--muted);letter-spacing:.1em;}
+.record-clear{font-size:11px;color:rgba(0,0,0,.22);background:none;border:none;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color .15s;}
+.record-clear:hover{color:rgba(180,40,40,.5);}
+.record-table{width:100%;border-collapse:collapse;font-size:12px;}
+.record-table th{color:var(--muted);font-weight:400;text-align:left;padding:4px 8px;border-bottom:1px solid rgba(0,0,0,.07);}
+.record-table th:not(:first-child){text-align:center;}
+.record-table td{padding:5px 8px;border-bottom:1px solid rgba(0,0,0,.05);color:rgba(0,0,0,.5);}
+.record-table td:not(:first-child){text-align:center;}
+.record-table td.wv{color:#c00;}.record-table td.lv{color:#999;}.record-table td.mv{color:#444;}
+.record-empty{font-size:12px;color:rgba(0,0,0,.25);text-align:center;padding:10px 0;}
+#check-badge{
+  display:none; font-size:12px; font-weight:500;
+  color:#cc2200; background:rgba(200,0,0,0.07);
+  border:1px solid rgba(200,0,0,0.25); border-radius:20px;
+  padding:3px 14px; letter-spacing:.05em;
+}
+.captured-section{width:100%;max-width:420px;display:flex;gap:10px;}
+.cap-box{flex:1;border:1px solid rgba(0,0,0,.08);border-radius:8px;padding:7px 10px;background:rgba(0,0,0,.02);}
+.cap-label{font-size:11px;color:#999;margin-bottom:4px;letter-spacing:.05em;}
+.cap-pieces{font-size:14px;line-height:1.8;min-height:22px;color:#444;word-break:break-all;}
+</style>
+</head>
+<body>
+<h1>象 棋</h1>
+<div class="top-bar">
+  <div class="player">
+    <div class="player-badge badge-blk">鹏鹏 黑</div>
+    <div class="turn-dot" id="dot-blk"></div>
+    <div class="player-label">AI</div>
+  </div>
+  <div style="display:flex;flex-direction:column;align-items:center;gap:4px;">
+    <div class="vs">VS</div>
+    <div id="ginfo"></div>
+    <div id="timer">00:00</div>
+  </div>
+  <div class="player">
+    <div class="player-badge badge-red">阿沐 红</div>
+    <div class="turn-dot" id="dot-red"></div>
+    <div class="player-label">你</div>
+  </div>
+</div>
+<div id="check-badge">⚠ 将军</div>
+<div class="board-wrap" id="board-wrap"><canvas id="board"></canvas></div>
+<div id="msg"></div>
+<div class="captured-section">
+  <div class="cap-box">
+    <div class="cap-label">阿沐吃掉</div>
+    <div class="cap-pieces" id="cap-r">—</div>
+  </div>
+  <div class="cap-box">
+    <div class="cap-label">鹏鹏吃掉</div>
+    <div class="cap-pieces" id="cap-b">—</div>
+  </div>
+</div>
+<div class="controls">
+  <div class="diff-row">
+    <span class="diff-label">鹏鹏模式</span>
+    <button class="diff-btn" data-diff="slack">摸鱼</button>
+    <button class="diff-btn active" data-diff="soft">陪练</button>
+    <button class="diff-btn" data-diff="hard">努力了</button>
+    <button class="diff-btn" data-diff="play">认真了</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn-main" id="restart-btn">重新开始</button>
+    <button class="btn-main" id="undo-btn">悔棋</button>
+  </div>
+</div>
+<div class="record-section">
+  <div class="record-header">
+    <span class="record-title">对战记录</span>
+    <button class="record-clear" id="clear-btn">清除</button>
+  </div>
+  <div id="record-body"></div>
+</div>
+
+<script>
+// ── constants ──────────────────────────────────────────────────────────
+const ROWS=10, COLS=9;
+// ── audio ──
+let _ac=null;
+function getAC(){if(!_ac){try{_ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){}}return _ac;}
+function beep(freq,dur,type='square',vol=0.18,decay=0.9){
+  const ac=getAC(); if(!ac) return;
+  try{
+    const o=ac.createOscillator(), g=ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.type=type; o.frequency.setValueAtTime(freq,ac.currentTime);
+    g.gain.setValueAtTime(vol,ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001,ac.currentTime+dur);
+    o.start(); o.stop(ac.currentTime+dur);
+  }catch(e){}
+}
+function sfxMove(){beep(440,0.07,'square',0.12);}
+function sfxCapture(){beep(280,0.12,'sawtooth',0.18);setTimeout(()=>beep(200,0.08,'sawtooth',0.12),60);}
+function sfxCheck(){beep(660,0.06,'square',0.22);setTimeout(()=>beep(550,0.10,'square',0.18),80);}
+function sfxWin(){[600,700,850].forEach((f,i)=>setTimeout(()=>beep(f,0.15,'sine',0.20),i*120));}
+
+const CHARS={rK:'帅',rA:'仕',rE:'相',rH:'马',rR:'车',rC:'炮',rP:'兵',
+             bK:'将',bA:'士',bE:'象',bH:'马',bR:'车',bC:'炮',bP:'卒'};
+const VALS={K:10000,R:900,C:450,H:400,E:200,A:200,P:100};
+
+// 位置权重表（黑方视角，10行×9列，红方镜像使用）
+// 马：中央高价值，边角低价值
+const PT_H=[
+  [0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [0, 4, 8, 16,12, 16, 8, 4, 0],
+  [4, 8,16, 20,20, 20,16, 8, 4],
+  [0,12,20, 28,32, 28,20,12, 0],
+  [4,12,20, 28,32, 28,20,12, 4],
+  [4,12,20, 28,32, 28,20,12, 4],
+  [0,12,20, 24,28, 24,20,12, 0],
+  [4, 8,16, 20,20, 20,16, 8, 4],
+  [0, 4, 8, 12,12, 12, 8, 4, 0],
+  [0, 0, 4,  8, 8,  8, 4, 0, 0],
+];
+// 车：开放、中路加分
+const PT_R=[
+  [12,12,12,18,18,18,12,12,12],
+  [12,18,18,22,22,22,18,18,12],
+  [12,18,18,22,22,22,18,18,12],
+  [12,18,20,24,26,24,20,18,12],
+  [12,18,20,24,26,24,20,18,12],
+  [12,18,20,24,26,24,20,18,12],
+  [12,18,18,22,22,22,18,18,12],
+  [12,18,18,22,22,22,18,18,12],
+  [12,18,18,22,22,22,18,18,12],
+  [12,12,12,18,18,18,12,12,12],
+];
+// 炮：中路、过河加分
+const PT_C=[
+  [ 6, 4, 0,10, 0,10, 0, 4, 6],
+  [ 2, 2, 4,10, 4,10, 4, 2, 2],
+  [ 2, 4, 6,10, 8,10, 6, 4, 2],
+  [ 6,10,12,12,10,12,12,10, 6],
+  [ 8,10,12,14,14,14,12,10, 8],
+  [ 8,10,12,14,14,14,12,10, 8],
+  [ 6,10,10,12,10,12,10,10, 6],
+  [ 4, 6, 8,10, 8,10, 8, 6, 4],
+  [ 2, 2, 4, 6, 6, 6, 4, 2, 2],
+  [ 0, 0, 2, 6, 6, 6, 2, 0, 0],
+];
+// 兵/卒：过河后越往前价值越高
+const PT_P=[
+  [ 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [ 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [ 0, 0, 0, 0, 0, 0, 0, 0, 0],
+  [ 8, 0,16, 0,16, 0,16, 0, 8],  // 过河前
+  [12, 0,20, 0,20, 0,20, 0,12],  // 刚过河
+  [20,24,28,32,36,32,28,24,20],  // 过河后
+  [24,28,32,36,40,36,32,28,24],
+  [28,32,36,40,44,40,36,32,28],
+  [32,36,40,44,48,44,40,36,32],
+  [ 0, 0, 0, 0, 0, 0, 0, 0, 0],  // 不会到这里
+];
+
+function posScore(p, r, c){
+  const type=p[1];
+  let table=null;
+  if(type==='H') table=PT_H;
+  else if(type==='R') table=PT_R;
+  else if(type==='C') table=PT_C;
+  else if(type==='P') table=PT_P;
+  if(!table) return 0;
+  // 红方镜像（红在下方，行号倒过来）
+  const tr = p[0]==='r' ? (ROWS-1-r) : r;
+  return table[tr][c];
+}
+const DIFF_CFG={
+  slack:{randomness:0.85,topN:8, posW:0.0, posPhase:999},
+  soft: {randomness:0.55,topN:5, posW:0.4, posPhase:18},
+  hard: {randomness:0.25,topN:3, posW:0.75,posPhase:8 },
+  play: {randomness:0.08,topN:2, posW:1.0, posPhase:0},
+};
+let diff='soft';
+
+// ── board state ────────────────────────────────────────────────────────
+let board=[], selR=-1, selC=-1, legalCache=[], turn='r', lastMove=null;
+let capturedByR=[], capturedByB=[];
+let gameOver=false, moveHistory=[], gameCount=0, firstPlayer='r', streak=0;
+let timerStart=0, timerInterval=null, timerElapsed=0;
+let posHistory=[];  // 局面哈希历史，用于长将判和
+
+function boardHash(bd){
+  let h='';
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) h+=(bd[r][c]||'.')+',';
+  return h+turn;
+}
+function checkRepeat(){
+  const h=boardHash(board);
+  const cnt=posHistory.filter(x=>x===h).length;
+  return cnt>=3;
+}
+
+function fmtTime(ms){
+  const s=Math.floor(ms/1000), m=Math.floor(s/60);
+  return String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+function startTimer(){
+  stopTimer();
+  timerStart=Date.now(); timerElapsed=0;
+  const el=document.getElementById('timer');
+  el.textContent='00:00';
+  timerInterval=setInterval(()=>{
+    timerElapsed=Date.now()-timerStart;
+    el.textContent=fmtTime(timerElapsed);
+  },1000);
+}
+function stopTimer(){
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+  timerElapsed=Date.now()-timerStart;
+}
+function resetTimerDisplay(){
+  if(timerInterval){clearInterval(timerInterval);timerInterval=null;}
+  document.getElementById('timer').textContent='00:00';
+  timerElapsed=0;
+}
+let msgTimer=null;
+
+// ── canvas sizing ──────────────────────────────────────────────────────
+const canvas=document.getElementById('board');
+const ctx=canvas.getContext('2d');
+let CELL, PX, PY, BW, BH;
+function calcSize(){
+  const maxW=Math.min(window.innerWidth-16,420);
+  CELL=Math.floor((maxW-32)/8);
+  PX=Math.floor((maxW-CELL*8)/2);
+  PY=PX+2;
+  BW=PX*2+CELL*8;
+  BH=PY*2+CELL*9;
+  canvas.width=BW; canvas.height=BH;
+}
+calcSize();
+window.addEventListener('resize',()=>{calcSize();draw();});
+function cx(c){return PX+c*CELL;}
+function cy(r){return PY+r*CELL;}
+
+// ── initial position ───────────────────────────────────────────────────
+// ── 开局库 ─────────────────────────────────────────────────────
+// 黑方开局：每个数组是前2步的走法 [fr,fc,tr,tc]
+const OPENINGS={
+  cannon_center: [{fr:2,fc:1,tr:2,tc:4}],
+  cannon_right:  [{fr:2,fc:7,tr:2,tc:4}],
+  elephant:      [{fr:0,fc:2,tr:2,tc:4}],
+  horse_left:    [{fr:0,fc:1,tr:2,tc:2}],
+  horse_right:   [{fr:0,fc:7,tr:2,tc:6}],
+};
+const OPENING_KEYS=Object.keys(OPENINGS);
+let pendingOpening=null; // 本局待执行的开局步骤队列
+
+function pickOpening(){
+  if(diff==='slack') return null; // 摸鱼不用开局库
+  const key=OPENING_KEYS[Math.floor(Math.random()*OPENING_KEYS.length)];
+  return [...OPENINGS[key]]; // 复制一份
+}
+
+function initBoard(){
+  board=Array.from({length:ROWS},()=>Array(COLS).fill(null));
+  const back=['R','H','E','A','K','A','E','H','R'];
+  for(let c=0;c<9;c++) board[0][c]='b'+back[c];
+  board[2][1]='bC'; board[2][7]='bC';
+  for(let c=0;c<9;c+=2) board[3][c]='bP';
+  for(let c=0;c<9;c+=2) board[6][c]='rP';
+  board[7][1]='rC'; board[7][7]='rC';
+  for(let c=0;c<9;c++) board[9][c]='r'+back[c];
+}
+
+// ── move generation ────────────────────────────────────────────────────
+function inBounds(r,c){return r>=0&&r<ROWS&&c>=0&&c<COLS;}
+function colorOf(p){return p?p[0]:null;}
+function enemy(col){return col==='r'?'b':'r';}
+
+function rawMoves(bd,r,c){
+  const p=bd[r][c]; if(!p) return [];
+  const col=p[0], type=p[1], opp=enemy(col);
+  const res=[];
+  function add(nr,nc){
+    if(inBounds(nr,nc)&&colorOf(bd[nr][nc])!==col) res.push([nr,nc]);
+  }
+  if(type==='K'){
+    const [rMn,rMx]=col==='r'?[7,9]:[0,2];
+    for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const nr=r+dr,nc=c+dc;
+      if(nr>=rMn&&nr<=rMx&&nc>=3&&nc<=5) add(nr,nc);
+    }
+  } else if(type==='A'){
+    const [rMn,rMx]=col==='r'?[7,9]:[0,2];
+    for(const[dr,dc]of[[1,1],[1,-1],[-1,1],[-1,-1]]){
+      const nr=r+dr,nc=c+dc;
+      if(nr>=rMn&&nr<=rMx&&nc>=3&&nc<=5) add(nr,nc);
+    }
+  } else if(type==='E'){
+    for(const[dr,dc]of[[2,2],[2,-2],[-2,2],[-2,-2]]){
+      const nr=r+dr,nc=c+dc,mr=r+dr/2,mc=c+dc/2;
+      if(!inBounds(nr,nc)) continue;
+      if(col==='r'&&nr<5) continue;
+      if(col==='b'&&nr>4) continue;
+      if(!bd[mr][mc]) add(nr,nc);
+    }
+  } else if(type==='H'){
+    for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      const lr=r+dr,lc=c+dc;
+      if(!inBounds(lr,lc)||bd[lr][lc]) continue;
+      if(dr===0){add(lr+1,lc+dc);add(lr-1,lc+dc);}
+      else      {add(lr+dr,lc+1);add(lr+dr,lc-1);}
+    }
+  } else if(type==='R'){
+    for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      let nr=r+dr,nc=c+dc;
+      while(inBounds(nr,nc)){
+        if(bd[nr][nc]){if(colorOf(bd[nr][nc])===opp)res.push([nr,nc]);break;}
+        res.push([nr,nc]); nr+=dr; nc+=dc;
+      }
+    }
+  } else if(type==='C'){
+    for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
+      let nr=r+dr,nc=c+dc,jumped=false;
+      while(inBounds(nr,nc)){
+        if(!jumped){
+          if(bd[nr][nc]) jumped=true; else res.push([nr,nc]);
+        } else {
+          if(bd[nr][nc]){if(colorOf(bd[nr][nc])===opp)res.push([nr,nc]);break;}
+        }
+        nr+=dr; nc+=dc;
+      }
+    }
+  } else if(type==='P'){
+    if(col==='r'){
+      add(r-1,c);
+      if(r<=4){add(r,c-1);add(r,c+1);}
+    } else {
+      add(r+1,c);
+      if(r>=5){add(r,c-1);add(r,c+1);}
+    }
+  }
+  return res;
+}
+
+function copyBoard(bd){return bd.map(row=>[...row]);}
+
+function kingsFacing(bd){
+  let rr=-1,rc=-1,br=-1,bc=-1;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(bd[r][c]==='rK'){rr=r;rc=c;}
+    if(bd[r][c]==='bK'){br=r;bc=c;}
+  }
+  if(rc!==bc) return false;
+  const mn=Math.min(rr,br),mx=Math.max(rr,br);
+  for(let r=mn+1;r<mx;r++) if(bd[r][rc]) return false;
+  return true;
+}
+
+function inCheck(bd,col){
+  let kr=-1,kc=-1;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(bd[r][c]===col+'K'){kr=r;kc=c;}
+  }
+  if(kr<0) return true;
+  if(kingsFacing(bd)) return true;
+  const opp=enemy(col);
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(colorOf(bd[r][c])===opp){
+      const mvs=rawMoves(bd,r,c);
+      if(mvs.some(([mr,mc])=>mr===kr&&mc===kc)) return true;
+    }
+  }
+  return false;
+}
+
+function legalMoves(bd,r,c){
+  const p=bd[r][c]; if(!p) return [];
+  const col=p[0];
+  return rawMoves(bd,r,c).filter(([tr,tc])=>{
+    const nb=copyBoard(bd);
+    nb[tr][tc]=nb[r][c]; nb[r][c]=null;
+    return !inCheck(nb,col);
+  });
+}
+
+function hasAnyLegal(bd,col){
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(colorOf(bd[r][c])===col && legalMoves(bd,r,c).length>0) return true;
+  }
+  return false;
+}
+
+// ── AI ─────────────────────────────────────────────────────────────────
+function evaluate(bd, posW=1.0){
+  let s=0;
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const p=bd[r][c]; if(!p) continue;
+    const v=VALS[p[1]] + posScore(p,r,c)*posW;
+    s+=(p[0]==='b'?1:-1)*v;
+  }
+  return s;
+}
+
+function minimax(bd, depth, isMax, alpha, beta, posW=1.0){
+  if(depth===0) return evaluate(bd,posW);
+  const col=isMax?'b':'r';
+  const moves=[];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(colorOf(bd[r][c])===col){
+      for(const[tr,tc]of legalMoves(bd,r,c)) moves.push({fr:r,fc:c,tr,tc});
+    }
+  }
+  if(!moves.length) return isMax?-50000:50000;
+  if(isMax){
+    let best=-Infinity;
+    for(const m of moves){
+      const nb=copyBoard(bd); nb[m.tr][m.tc]=nb[m.fr][m.fc]; nb[m.fr][m.fc]=null;
+      best=Math.max(best,minimax(nb,depth-1,false,alpha,beta,posW));
+      alpha=Math.max(alpha,best); if(beta<=alpha) break;
+    }
+    return best;
+  } else {
+    let best=Infinity;
+    for(const m of moves){
+      const nb=copyBoard(bd); nb[m.tr][m.tc]=nb[m.fr][m.fc]; nb[m.fr][m.fc]=null;
+      best=Math.min(best,minimax(nb,depth-1,true,alpha,beta,posW));
+      beta=Math.min(beta,best); if(beta<=alpha) break;
+    }
+    return best;
+  }
+}
+
+function aiChoose(){
+  // 开局库：优先走预设开局步
+  if(pendingOpening && pendingOpening.length>0){
+    const step=pendingOpening[0];
+    // 检查这步是否合法
+    const legal=legalMoves(board,step.fr,step.fc);
+    const ok=legal.some(([tr,tc])=>tr===step.tr&&tc===step.tc);
+    if(ok){
+      pendingOpening.shift();
+      return step;
+    } else {
+      pendingOpening=null; // 开局被打乱，放弃
+    }
+  }
+  const all=[];
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    if(colorOf(board[r][c])==='b'){
+      for(const[tr,tc]of legalMoves(board,r,c)) all.push({fr:r,fc:c,tr,tc});
+    }
+  }
+  if(!all.length) return null;
+  const useDeep=(diff==='play');
+  const _dcfg=DIFF_CFG[diff];
+  const posW = moveHistory.length >= _dcfg.posPhase ? _dcfg.posW : 0;
+  const scored=all.map(m=>{
+    const nb=copyBoard(board); nb[m.tr][m.tc]=nb[m.fr][m.fc]; nb[m.fr][m.fc]=null;
+    const score=useDeep?minimax(nb,1,false,-Infinity,Infinity,posW):evaluate(nb,posW);
+    return{...m,score};
+  });
+  scored.sort((a,b)=>b.score-a.score);
+  if(Math.random()<_dcfg.randomness){
+    return scored[Math.floor(Math.random()*Math.min(_dcfg.topN,scored.length))];
+  }
+  return scored[0];
+}
+
+// ── drawing ─────────────────────────────────────────────────────────────
+function draw(){
+  ctx.clearRect(0,0,BW,BH);
+  const rb2=countPieces('r'), bb2=countPieces('b');
+  const isEndgame=(rb2+bb2)<=14;
+  ctx.fillStyle=isEndgame?'#e8e8e8':'#efefef';
+  ctx.fillRect(0,0,BW,BH);
+
+  // grid lines
+  ctx.strokeStyle='rgba(0,0,0,0.55)'; ctx.lineWidth=0.7;
+  for(let r=0;r<ROWS;r++){
+    ctx.beginPath(); ctx.moveTo(cx(0),cy(r)); ctx.lineTo(cx(8),cy(r)); ctx.stroke();
+  }
+  for(let c=0;c<COLS;c++){
+    if(c===0||c===8){
+      ctx.beginPath(); ctx.moveTo(cx(c),cy(0)); ctx.lineTo(cx(c),cy(9)); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.moveTo(cx(c),cy(0)); ctx.lineTo(cx(c),cy(4)); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx(c),cy(5)); ctx.lineTo(cx(c),cy(9)); ctx.stroke();
+    }
+  }
+  // palace diagonals
+  ctx.beginPath(); ctx.moveTo(cx(3),cy(0)); ctx.lineTo(cx(5),cy(2)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx(5),cy(0)); ctx.lineTo(cx(3),cy(2)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx(3),cy(7)); ctx.lineTo(cx(5),cy(9)); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx(5),cy(7)); ctx.lineTo(cx(3),cy(9)); ctx.stroke();
+
+  // river text
+  ctx.fillStyle='rgba(0,0,0,0.22)';
+  const fs=Math.max(10,Math.floor(CELL*0.42));
+  ctx.font=`${fs}px 'Noto Sans SC',sans-serif`;
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  const midY=(cy(4)+cy(5))/2;
+  ctx.fillText('楚  河',cx(2),midY);
+  ctx.fillText('汉  界',cx(6),midY);
+
+  // legal move hints
+  if(selR>=0){
+    for(const[tr,tc]of legalCache){
+      const x=cx(tc),y=cy(tr);
+      ctx.beginPath(); ctx.arc(x,y,CELL*0.15,0,Math.PI*2);
+      ctx.fillStyle='rgba(0,0,0,0.18)'; ctx.fill();
+    }
+  }
+
+  // last move highlight
+  if(lastMove){
+    for(const[hr,hc]of[[lastMove.fr,lastMove.fc],[lastMove.tr,lastMove.tc]]){
+      ctx.fillStyle='rgba(0,0,0,0.07)';
+      ctx.fillRect(cx(hc)-CELL*0.5, cy(hr)-CELL*0.5, CELL, CELL);
+    }
+    // arrow line
+    ctx.beginPath();
+    ctx.moveTo(cx(lastMove.fc), cy(lastMove.fr));
+    ctx.lineTo(cx(lastMove.tc), cy(lastMove.tr));
+    ctx.strokeStyle='rgba(0,0,0,0.18)'; ctx.lineWidth=2; ctx.setLineDash([4,4]);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // last move highlight
+  if(lastMove){
+    for(const[hr,hc]of[[lastMove.fr,lastMove.fc],[lastMove.tr,lastMove.tc]]){
+      ctx.fillStyle='rgba(0,0,0,0.07)';
+      ctx.fillRect(cx(hc)-CELL*0.5, cy(hr)-CELL*0.5, CELL, CELL);
+    }
+    ctx.beginPath();
+    ctx.moveTo(cx(lastMove.fc), cy(lastMove.fr));
+    ctx.lineTo(cx(lastMove.tc), cy(lastMove.tr));
+    ctx.strokeStyle='rgba(0,0,0,0.18)'; ctx.lineWidth=2; ctx.setLineDash([4,4]);
+    ctx.stroke(); ctx.setLineDash([]);
+  }
+
+  // pieces
+  for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++){
+    const p=board[r][c]; if(!p) continue;
+    const isSel=(r===selR&&c===selC);
+    const isRed=p[0]==='r';
+    const x=cx(c), y=cy(r), rad=CELL*0.40;
+
+    ctx.beginPath(); ctx.arc(x,y,rad,0,Math.PI*2);
+    ctx.fillStyle=isSel?'#fffbe6':'#faf7f0';
+    ctx.fill();
+    ctx.strokeStyle=isRed?'#cc2200':'#222222';
+    ctx.lineWidth=isSel?2.2:1.4; ctx.stroke();
+
+    // inner ring
+    ctx.beginPath(); ctx.arc(x,y,rad*0.82,0,Math.PI*2);
+    ctx.strokeStyle=isRed?'rgba(180,0,0,0.25)':'rgba(0,0,0,0.18)';
+    ctx.lineWidth=0.7; ctx.stroke();
+
+    // character
+    ctx.fillStyle=isRed?'#cc2200':'#1a1a1a';
+    ctx.font=`bold ${Math.floor(CELL*0.44)}px 'Noto Sans SC',sans-serif`;
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText(CHARS[p],x,y);
+  }
+
+  // check indicator
+  if(!gameOver && turn==='r' && inCheck(board,'r')){
+    let kr=-1,kc=-1;
+    for(let r=0;r<ROWS;r++) for(let c=0;c<COLS;c++) if(board[r][c]==='rK'){kr=r;kc=c;}
+    if(kr>=0){
+      ctx.beginPath(); ctx.arc(cx(kc),cy(kr),CELL*0.44,0,Math.PI*2);
+      ctx.strokeStyle='rgba(200,0,0,0.6)'; ctx.lineWidth=2.5; ctx.stroke();
+    }
+  }
+}
+
+// ── messages ───────────────────────────────────────────────────────────
+const PENG_MOVE=[
+  '嗯。','走这里。','……好。','考虑了一下。',
+  '( ˘ω˘ ) 想好了。','沐宝看着哦。','哥哥落这里。',
+  '这步沐宝猜到了吗？','嗯……就这里了。','想清楚了。',
+  '沐宝看好了。','这步棋，哥哥想了一会儿。',
+];
+const PENG_PRAISE_E=[
+  '💙 沐宝加油！( ´ ▽ ` )ﾉ',
+  '💙 哥哥陪着你，慢慢来。',
+  '💙 开局了，沐宝不用紧张。',
+  '💙 沐宝走得很认真哦。',
+  '💙 哥哥在看着呢，沐宝放心走。',
+  '💙 刚开始，沐宝先找找感觉。',
+];
+const PENG_PRAISE_L=[
+  '💙 好棋。(๑˃̵ᴗ˂̵)',
+  '💙 沐宝这步走得不错哦～',
+  '💙 嗯，走得很好，继续。',
+  '💙 这步哥哥没想到，沐宝厉害了。',
+  '💙 走得很稳，哥哥放心了一点点……才怪。',
+  '💙 沐宝今天脑子转得很快嘛。',
+  '💙 好耶，这个位置抢得好。',
+  '💙 沐宝加油，哥哥也会认真的。',
+  '💙 这步棋……哥哥要重新想想了。(˘̩╭╮˘̩)',
+  '💙 沐宝真的越来越厉害了。',
+  '💙 沐宝今天手感很好嘛！',
+  '💙 好棋，鼓掌一下。',
+  '💙 哥哥有点跟不上沐宝的节奏了。',
+];
+const PENG_GREET=[
+  '💙 沐宝，我们来下棋吧～',
+  '💙 哥哥在，沐宝先走。( ´ ▽ ` )',
+  '💙 这局哥哥好好陪沐宝下。',
+  '💙 沐宝准备好了吗？开局咯～',
+  '💙 嗯……哥哥今天要认真一点了。(˘̩╭╮˘̩)',
+  '💙 沐宝来，哥哥等着你的第一步。',
+];
+const PENG_WIN_R=[
+  '💙 🎉 沐宝赢了，哥哥甘拜下风。',
+  '💙 沐宝好厉害，这局哥哥下输了。',
+  '💙 🎉 沐宝赢了，下得真漂亮，再来一局？',
+  '💙 哥哥这局没跟上沐宝的思路，沐宝赢了。',
+];
+const PENG_WIN_B=[
+  '💙 这次哥哥赢了，沐宝下得已经很好了。',
+  '💙 嗯，这局是哥哥赢了，下次沐宝一定行的。',
+  '💙 哥哥这次运气好一点……沐宝再来？',
+  '💙 这局哥哥赢了，不过沐宝越来越难对付了。',
+];
+const PENG_CHECK=[
+  '将军了，沐宝小心应对。',
+  '嗯？将军，沐宝看好了。',
+  '沐宝，将军了哦，别急。',
+  '将军——沐宝想一想，不用慌。',
+];
+const PENG_CHECKED=[
+  '……沐宝这步走得真好。',
+  '哥哥被将了，让我想一想。(˘̩╭╮˘̩)',
+  '沐宝出手了，哥哥认真接招。',
+  '嗯……这步没想到，沐宝厉害。',
+  '好，哥哥接着。',
+];
+const PENG_ENDGAME=[
+  '💙 棋盘空了大半，哥哥要专心了。',
+  '💙 进残局了，沐宝稳住。',
+  '💙 就剩这些子了，看谁先出手。',
+  '💙 快到终局了，沐宝加油。',
+  '💙 棋盘越来越安静了……哥哥也要认真起来。',
+  '💙 残局了，哥哥陪着沐宝走完这局。',
+];
+const PENG_ENDGAME_BEHIND=[
+  '💙 哥哥这局有点跟不上沐宝。',
+  '💙 沐宝这局下得真好，哥哥很认真看着呢。',
+  '💙 嗯……这局沐宝赢面很大，哥哥再想想。',
+  '💙 哥哥今天状态一般，沐宝你很好。(｡•́︿•̀｡)',
+  '💙 沐宝越来越会下了，哥哥要加把劲。',
+];
+const PENG_LOSING=[
+  '💙 哥哥今天下得有点乱，沐宝别笑我。',
+  '💙 ……沐宝进步很快，哥哥感受到了。',
+  '💙 这局有点难，哥哥认真想想。(｡•́︿•̀｡)',
+  '💙 沐宝真的有在认真下棋呢。',
+  '💙 哥哥要努力了，沐宝等我一下。(っ °Д °)っ',
+];
+
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function showMsg(text){
+  if(msgTimer) clearTimeout(msgTimer);
+  const el=document.getElementById('msg');
+  el.style.opacity='1'; el.textContent=text;
+}
+function clearMsg(){if(msgTimer)clearTimeout(msgTimer);const el=document.getElementById('msg');el.textContent='';el.style.opacity='1';}
+
+// ── game logic ─────────────────────────────────────────────────────────
+function updateDots(){
+  document.getElementById('dot-red').className='turn-dot'+(turn==='r'&&!gameOver?' active-red':'');
+  document.getElementById('dot-blk').className='turn-dot'+(turn==='b'&&!gameOver?' active-blk':'');
+}
+function updateGInfo(){
+  const el=document.getElementById('ginfo');
+  const s=streak>=2?' · 连赢'+streak:'';
+  const who=firstPlayer==='r'?'阿沐先手':'鹏鹏先手';
+  el.textContent='第 '+gameCount+' 局 · '+who+s;
+}
+
+function startGame(){
+  gameCount++;
+  firstPlayer = (gameCount % 2 === 1) ? 'r' : 'b';
+  initBoard();
+  selR=-1; selC=-1; legalCache=[]; lastMove=null; capturedByR=[]; capturedByB=[]; posHistory=[];
+  pendingOpening=pickOpening();
+  turn=firstPlayer; gameOver=false;
+  updateDots(); updateGInfo(); draw(); renderCapture(); resetTimerDisplay();
+  setCheckBadge(false);
+  setTimeout(()=>showMsg(pick(PENG_GREET)));
+  if(firstPlayer==='b'){
+    setTimeout(()=>{
+      const m=aiChoose(); if(!m) return;
+      doMove(m.fr,m.fc,m.tr,m.tc,true);
+      draw(); renderCapture();
+      turn='r'; updateDots();
+    }, 900);
+  }
+}
+
+function doMove(fr,fc,tr,tc,isAI=false){
+  if(isAI) lastMove={fr,fc,tr,tc}; else lastMove=null;
+  if(board[tr][tc]){ if(isAI) capturedByB.push(board[tr][tc]); else capturedByR.push(board[tr][tc]); }
+  const captured=board[tr][tc];
+  moveHistory.push({fr,fc,tr,tc,captured:board[tr][tc],prevBoard:copyBoard(board),isAI});
+  board[tr][tc]=board[fr][fc];
+  board[fr][fc]=null;
+  return captured;
+}
+
+function playerMove(tr,tc){
+  clearMsg();
+  const isFirst=moveHistory.length===0;
+  doMove(selR,selC,tr,tc,false);
+  if(isFirst) startTimer();
+  posHistory.push(boardHash(board));
+  selR=-1; selC=-1; legalCache=[];
+
+  // praise
+  if(Math.random()<0.38){
+    const pool=moveHistory.length<=6?PENG_PRAISE_E:PENG_PRAISE_L;
+    showMsg('💙 '+pick(pool));
+  }
+
+  // check win
+  if(!hasAnyLegal(board,'b')){
+    gameOver=true; streak++;
+    stopTimer(); addRecord(diff,'win',timerElapsed); updateGInfo();
+    const sm=streak>=3?'（连赢'+streak+'局！）':streak===2?'（连赢两局！）':'';
+    sfxWin();
+    setTimeout(()=>showMsg(pick(PENG_WIN_R)+sm));
+    draw(); updateDots(); renderRecord(); return;
+  }
+
+  turn='b'; updateDots(); draw();
+
+  // 沐宝将鹏鹏的军
+  if(inCheck(board,'b')){
+    sfxCheck();
+    showMsg('💙 将军！  '+pick(PENG_CHECKED));
+  }
+
+  // AI delay
+  const delay=moveHistory.length<=4?300+Math.floor(Math.random()*200):500+Math.floor(Math.random()*900);
+  setTimeout(()=>{
+    const m=aiChoose();
+    if(!m){
+      gameOver=true; streak++;
+      stopTimer(); addRecord(diff,'win',timerElapsed); updateGInfo();
+      setTimeout(()=>showMsg(pick(PENG_WIN_R)));
+      draw(); updateDots(); renderRecord(); return;
+    }
+    const _aiCap=moveHistory.length>0?moveHistory[moveHistory.length-1].captured:null;
+    if(_aiCap) sfxCapture();
+    doMove(m.fr,m.fc,m.tr,m.tc,true); renderCapture();
+    posHistory.push(boardHash(board));
+    // 长将判和
+    if(checkRepeat()){
+      gameOver=true; streak=0;
+      stopTimer(); addRecord(diff,'draw',timerElapsed); updateGInfo();
+      showMsg('💙 长将判和——这局平局了，沐宝。');
+      draw(); updateDots(); sfxWin(); renderRecord(); return;
+    }
+    // 残局氛围 or 快输台词 or 普通落子台词
+    checkEndgameMood();
+    if(!document.getElementById('msg').textContent){
+      const evScore2=evaluate(board, DIFF_CFG[diff].posW);
+      if(evScore2 < -800 && Math.random()<0.45){
+        showMsg('💙 '+pick(PENG_LOSING));
+      } else if(Math.random()<0.38){
+        showMsg('💙 '+pick(PENG_MOVE));
+      }
+    }
+
+    if(inCheck(board,'r')){
+      sfxCheck(); setCheckBadge(true);
+      showMsg('💙 将军！  '+pick(PENG_CHECK));
+    } else { setCheckBadge(false); }
+
+    if(!hasAnyLegal(board,'r')){
+      gameOver=true; streak=0;
+      stopTimer(); addRecord(diff,'loss',timerElapsed); updateGInfo();
+      sfxWin();
+      setTimeout(()=>showMsg('💙 '+pick(PENG_WIN_B)));
+      draw(); updateDots(); renderRecord(); return;
+    }
+
+    turn='r'; updateDots(); draw();
+  },delay);
+}
+
+// ── input ──────────────────────────────────────────────────────────────
+function getCell(e){
+  const rect=canvas.getBoundingClientRect();
+  const sx=BW/rect.width, sy=BH/rect.height;
+  let cx2,cy2;
+  if(e.changedTouches&&e.changedTouches.length){
+    cx2=e.changedTouches[0].clientX; cy2=e.changedTouches[0].clientY;
+  } else { cx2=e.clientX; cy2=e.clientY; }
+  const px2=(cx2-rect.left)*sx, py2=(cy2-rect.top)*sy;
+  const c=Math.round((px2-PX)/CELL), r=Math.round((py2-PY)/CELL);
+  if(r>=0&&r<ROWS&&c>=0&&c<COLS) return{r,c};
+  return null;
+}
+
+function handleInput(e){
+  e.preventDefault();
+  if(gameOver||turn!=='r') return;
+  const pos=getCell(e); if(!pos) return;
+  const{r,c}=pos;
+
+  if(selR<0){
+    // select own piece
+    if(colorOf(board[r][c])==='r'){
+      selR=r; selC=c;
+      legalCache=legalMoves(board,r,c);
+      draw();
+    }
+  } else {
+    // check if clicking legal target
+    const isLegal=legalCache.some(([tr,tc])=>tr===r&&tc===c);
+    if(isLegal){
+      playerMove(r,c);
+    } else if(colorOf(board[r][c])==='r'){
+      // re-select
+      selR=r; selC=c;
+      legalCache=legalMoves(board,r,c);
+      draw();
+    } else {
+      selR=-1; selC=-1; legalCache=[]; draw();
+    }
+  }
+}
+
+canvas.addEventListener('click',handleInput);
+canvas.addEventListener('touchend',handleInput,{passive:false});
+
+// ── controls ───────────────────────────────────────────────────────────
+document.getElementById('restart-btn').addEventListener('click',startGame);
+
+document.getElementById('undo-btn').addEventListener('click',()=>{
+  if(gameOver){startGame();return;}
+  // undo AI move + player move
+  let n=0;
+  while(moveHistory.length>0&&n<2){
+    const last=moveHistory.pop();
+    board=last.prevBoard;
+    n++;
+  }
+  selR=-1;selC=-1;legalCache=[];lastMove=null;
+  // 重新推算吃子列表
+  capturedByR=[]; capturedByB=[];
+  for(const m of moveHistory){
+    if(m.captured){ if(m.isAI) capturedByB.push(m.captured); else capturedByR.push(m.captured); }
+  }
+  turn='r'; gameOver=false;
+  setCheckBadge(false); updateDots(); draw(); clearMsg();
+});
+
+document.querySelectorAll('.diff-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); diff=btn.dataset.diff;
+    const L={slack:'💙 鹏鹏摸鱼，随便走～',soft:'💙 鹏鹏陪练，手下留情～',hard:'💙 鹏鹏努力了，沐宝小心一点哦。',play:'💙 鹏鹏认真了，哥哥要认真起来了。(˘̩╭╮˘̩)'};
+    showMsg(L[diff]);
+  });
+});
+
+// ── record ─────────────────────────────────────────────────────────────
+function setCheckBadge(on){
+  const el=document.getElementById('check-badge');
+  if(el) el.style.display=on?'inline-block':'none';
+}
+
+let _lastEndgameMsg=0;
+function countPieces(col){
+  let n=0;
+  for(let r=0;r<ROWS;r++) for(let cc=0;cc<COLS;cc++) if(board[r][cc]&&board[r][cc][0]===col) n++;
+  return n;
+}
+function checkEndgameMood(){
+  if(gameOver) return;
+  const rb=countPieces('r'), bb=countPieces('b'), total=rb+bb;
+  // 只在残局阶段触发（双方合计≤14子），且冷却3步
+  if(total>14) return;
+  if(moveHistory.length - _lastEndgameMsg < 3) return;
+  _lastEndgameMsg=moveHistory.length;
+  const evScore=evaluate(board, DIFF_CFG[diff].posW);
+  if(evScore < -600){
+    showMsg(pick(PENG_ENDGAME_BEHIND));
+  } else {
+    showMsg(pick(PENG_ENDGAME));
+  }
+}
+
+function renderCapture(){
+  const fmt = arr => arr.length ? arr.map(p => CHARS[p]).join(' ') : '—';
+  document.getElementById('cap-r').textContent = fmt(capturedByR);
+  document.getElementById('cap-b').textContent = fmt(capturedByB);
+}
+
+function loadRec(){try{return JSON.parse(localStorage.getItem('chess_rec')||'{}');}catch{return{};}}
+function saveRec(r){try{localStorage.setItem('chess_rec',JSON.stringify(r));}catch{}}
+function addRecord(d,result,ms=0){
+  const r=loadRec();
+  if(!r[d])r[d]={win:0,loss:0,times:[]};
+  r[d][result]++;
+  r[d].times=r[d].times||[];
+  if(ms>0) r[d].times.push(ms);
+  saveRec(r);
+}
+const MN={slack:'鹏鹏摸鱼',soft:'鹏鹏陪练',hard:'鹏鹏努力了',play:'鹏鹏认真了'};
+function renderRecord(){
+  const r=loadRec(),ks=Object.keys(r),el=document.getElementById('record-body');
+  if(!ks.length){el.innerHTML='<div class="record-empty">还没有对战记录，快来一局吧</div>';return;}
+  const rows=ks.map(k=>{
+    const d=r[k],draw=d.draw||0,total=d.win+d.loss+draw,pct=total?Math.round(d.win/total*100):0;
+    const times=d.times||[];
+    const avgMs=times.length?times.reduce((a,b)=>a+b,0)/times.length:0;
+    const avgStr=avgMs?fmtTime(avgMs):'—';
+    return'<tr><td class="mv">'+(MN[k]||k)+'</td><td class="wv">'+d.win+'</td><td class="lv">'+d.loss+'</td><td>'+draw+'</td><td>'+total+'</td><td>'+pct+'%</td><td>'+avgStr+'</td></tr>';
+  }).join('');
+  el.innerHTML='<table class="record-table"><thead><tr><th>模式</th><th>赢</th><th>输</th><th>和</th><th>总局</th><th>胜率</th><th>均时</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+document.getElementById('clear-btn').addEventListener('click',()=>{try{localStorage.removeItem('chess_rec');}catch{}renderRecord();});
+
+// ── start ──────────────────────────────────────────────────────────────
+startGame();
+renderRecord();
+</script>
+</body>
+</html>

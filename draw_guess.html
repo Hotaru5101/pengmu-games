@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>你画我猜 · 阿沐画鹏鹏猜</title>
+<style>
+:root{--bg:#f5f5f5;--text:#111;--muted:#666;--border:rgba(0,0,0,0.1);}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:12px;padding:16px;}
+h1{font-family:monospace;font-size:12px;letter-spacing:.2em;color:var(--muted);text-transform:uppercase;margin-top:4px;}
+.card{width:100%;max-width:420px;background:#fff;border-radius:14px;border:1px solid var(--border);
+  box-shadow:0 2px 12px rgba(0,0,0,.06);padding:14px 16px;}
+.word-area{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+#secret-word{font-size:22px;font-weight:500;letter-spacing:.05em;color:#111;}
+#secret-word.hidden-word{filter:blur(6px);user-select:none;}
+.word-btns{display:flex;gap:6px;}
+.btn{font-family:inherit;font-size:12px;padding:5px 12px;border-radius:18px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.btn:hover{border-color:#444;color:#222;}
+.btn.primary{background:#111;color:#fff;border-color:#111;}
+.btn.primary:hover{background:#333;}
+.btn.red{border-color:rgba(200,0,0,.3);color:#c00;}
+
+canvas#draw{display:block;border-radius:10px;border:1px solid var(--border);
+  background:#fff;cursor:crosshair;touch-action:none;width:100%;max-width:420px;}
+
+.tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%;max-width:420px;}
+.color-btn{width:24px;height:24px;border-radius:50%;border:2px solid transparent;cursor:pointer;transition:all .15s;}
+.color-btn.active{border-color:#333;transform:scale(1.2);}
+.size-slider{flex:1;min-width:60px;}
+label{font-size:11px;color:var(--muted);}
+.tool-sep{width:1px;height:20px;background:var(--border);}
+
+#msg-box{width:100%;max-width:420px;min-height:52px;font-size:13px;color:#333;font-weight:500;
+  text-align:center;padding:8px;line-height:1.7;}
+.mode-row{display:flex;gap:8px;width:100%;max-width:420px;}
+.mode-btn{flex:1;font-family:inherit;font-size:13px;font-weight:500;padding:8px;border-radius:22px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.mode-btn.on{background:#111;color:#fff;border-color:#111;}
+.score-row{display:flex;gap:12px;font-size:12px;color:var(--muted);}
+.score-item{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.score-num{font-size:20px;font-weight:500;color:#111;}
+.action-row{display:flex;gap:8px;width:100%;max-width:420px;}
+.loading{display:inline-block;width:14px;height:14px;border:2px solid #ccc;border-top-color:#333;
+  border-radius:50%;animation:spin .7s linear infinite;vertical-align:middle;margin-right:6px;}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<h1>你画我猜</h1>
+
+<div class="mode-row">
+  <button class="mode-btn on" id="mode-challenge">🎯 鹏鹏出题</button>
+  <button class="mode-btn" id="mode-free">🎨 自由模式</button>
+</div>
+
+<div class="card" id="word-card">
+  <div class="word-area">
+    <div>
+      <div style="font-size:11px;color:var(--muted);margin-bottom:3px;">本轮题目</div>
+      <div id="secret-word">—</div>
+    </div>
+    <div class="word-btns">
+      <button class="btn" id="reveal-btn" style="display:none;">显示题目</button>
+      <button class="btn" id="new-word-btn">换一题</button>
+    </div>
+  </div>
+</div>
+
+<div class="tools">
+  <div class="color-btn active" style="background:#111" data-color="#111"></div>
+  <div class="color-btn" style="background:#cc2200" data-color="#cc2200"></div>
+  <div class="color-btn" style="background:#0055cc" data-color="#0055cc"></div>
+  <div class="color-btn" style="background:#007a3d" data-color="#007a3d"></div>
+  <div class="color-btn" style="background:#cc8800" data-color="#cc8800"></div>
+  <div class="tool-sep"></div>
+  <label>粗细</label>
+  <input type="range" class="size-slider" id="brush-size" min="2" max="28" value="5">
+  <div class="tool-sep"></div>
+  <button class="btn" id="eraser-btn">橡皮</button>
+  <button class="btn red" id="clear-btn">清空</button>
+</div>
+
+<canvas id="draw" width="420" height="320"></canvas>
+
+<div class="action-row">
+  <button class="btn primary" id="guess-btn" style="flex:2;font-size:13px;padding:9px;">💙 让鹏鹏猜！</button>
+  <button class="btn" id="skip-btn" style="flex:1;">跳过</button>
+</div>
+
+<div id="msg-box">💙 沐宝画好了就让我猜～</div>
+
+<div class="score-row" id="score-row" style="display:none;">
+  <div class="score-item"><span class="score-num" id="s-win">0</span><span>猜中</span></div>
+  <div class="score-item"><span class="score-num" id="s-close">0</span><span>接近</span></div>
+  <div class="score-item"><span class="score-num" id="s-miss">0</span><span>没猜到</span></div>
+  <div class="score-item"><span class="score-num" id="s-total">0</span><span>总局</span></div>
+</div>
+
+<script>
+const WORDS_EASY=['猫','狗','鱼','树','太阳','月亮','花','苹果','房子','汽车',
+  '飞机','船','心形','星星','雨','雪','山','河流','书','眼镜'];
+const WORDS_MED=['彩虹','蝴蝶','火箭','城堡','蛋糕','风筝','伞','自行车','熊猫','恐龙',
+  '钢琴','闹钟','帽子','镜子','灯泡','冰淇淋','热气球','章鱼','狮子','仙人掌'];
+const ALL_WORDS=[...WORDS_EASY,...WORDS_MED];
+
+const PENG_PRAISE_RIGHT=['💙 猜中了！沐宝画得真好，哥哥一眼就认出来了。','💙 就是这个！沐宝的画哥哥看懂了～','💙 猜对了！沐宝这幅画画得很传神哦。'];
+const PENG_CLOSE=['💙 哥哥猜是{guess}……沐宝画的是{word}？哥哥差一点！','💙 我觉得是{guess}，结果是{word}，有点像的！'];
+const PENG_WRONG=['💙 哥哥猜是{guess}……猜错了。(˘̩╭╮˘̩) 沐宝的画哥哥下次一定看懂！','💙 我猜{guess}，但是是{word}呀。哥哥继续努力～'];
+const PENG_FREE=['💙 哥哥觉得这是{guess}！','💙 嗯……看起来像是{guess}？','💙 哥哥猜是{guess}，沐宝画的什么？'];
+
+let mode='challenge', currentWord='', drawing=false;
+let color='#111', brushSize=5, erasing=false;
+let scores={win:0,close:0,miss:0,total:0};
+let isGuessing=false;
+
+const canvas=document.getElementById('draw');
+const ctx=canvas.getContext('2d');
+ctx.lineCap='round'; ctx.lineJoin='round';
+
+function pick(arr){return arr[Math.floor(Math.random()*arr.length)];}
+function fmt(s,obj){return s.replace('{guess}',obj.guess||'').replace('{word}',obj.word||'');}
+
+function newWord(){
+  const used=currentWord;
+  let w;
+  do{w=ALL_WORDS[Math.floor(Math.random()*ALL_WORDS.length)];}while(w===used);
+  currentWord=w;
+  const el=document.getElementById('secret-word');
+  el.textContent=w; el.classList.remove('hidden-word');
+  document.getElementById('reveal-btn').style.display='none';
+  setMsg('💙 题目出好了，沐宝画吧～画完让哥哥猜！');
+  clearCanvas();
+}
+
+function clearCanvas(){ctx.clearRect(0,0,canvas.width,canvas.height);}
+function setMsg(t){document.getElementById('msg-box').innerHTML=t;}
+function updScore(){
+  document.getElementById('score-row').style.display='flex';
+  document.getElementById('s-win').textContent=scores.win;
+  document.getElementById('s-close').textContent=scores.close;
+  document.getElementById('s-miss').textContent=scores.miss;
+  document.getElementById('s-total').textContent=scores.total;
+}
+
+// ── Drawing ───────────────────────────────────────────────
+function getPos(e){
+  const rect=canvas.getBoundingClientRect();
+  const scaleX=canvas.width/rect.width, scaleY=canvas.height/rect.height;
+  if(e.touches&&e.touches.length){
+    return{x:(e.touches[0].clientX-rect.left)*scaleX, y:(e.touches[0].clientY-rect.top)*scaleY};
+  }
+  return{x:(e.clientX-rect.left)*scaleX, y:(e.clientY-rect.top)*scaleY};
+}
+canvas.addEventListener('mousedown',e=>{drawing=true;const p=getPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);});
+canvas.addEventListener('mousemove',e=>{if(!drawing)return;const p=getPos(e);stroke(p);});
+canvas.addEventListener('mouseup',()=>drawing=false);
+canvas.addEventListener('mouseleave',()=>drawing=false);
+canvas.addEventListener('touchstart',e=>{e.preventDefault();drawing=true;const p=getPos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);},{passive:false});
+canvas.addEventListener('touchmove',e=>{e.preventDefault();if(!drawing)return;stroke(getPos(e));},{passive:false});
+canvas.addEventListener('touchend',()=>drawing=false);
+
+function stroke(p){
+  ctx.globalCompositeOperation=erasing?'destination-out':'source-over';
+  ctx.strokeStyle=erasing?'rgba(0,0,0,1)':color;
+  ctx.lineWidth=erasing?brushSize*2:brushSize;
+  ctx.lineTo(p.x,p.y); ctx.stroke(); ctx.beginPath(); ctx.moveTo(p.x,p.y);
+}
+
+document.querySelectorAll('.color-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.color-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active'); color=btn.dataset.color; erasing=false;
+    document.getElementById('eraser-btn').classList.remove('on');
+  });
+});
+document.getElementById('brush-size').addEventListener('input',e=>brushSize=+e.target.value);
+document.getElementById('eraser-btn').addEventListener('click',function(){erasing=!erasing;this.classList.toggle('on',erasing);});
+document.getElementById('clear-btn').addEventListener('click',clearCanvas);
+document.getElementById('new-word-btn').addEventListener('click',newWord);
+document.getElementById('reveal-btn').addEventListener('click',()=>{
+  document.getElementById('secret-word').classList.remove('hidden-word');
+  document.getElementById('reveal-btn').style.display='none';
+});
+document.getElementById('skip-btn').addEventListener('click',()=>{
+  if(mode==='challenge'){newWord();}else{clearCanvas();setMsg('💙 沐宝画好了再让哥哥猜～');}
+});
+
+// ── Mode toggle ────────────────────────────────────────────
+document.getElementById('mode-challenge').addEventListener('click',()=>{
+  mode='challenge';
+  document.getElementById('mode-challenge').classList.add('on');
+  document.getElementById('mode-free').classList.remove('on');
+  document.getElementById('word-card').style.display='block';
+  document.getElementById('skip-btn').textContent='换一题';
+  newWord();
+});
+document.getElementById('mode-free').addEventListener('click',()=>{
+  mode='free';
+  document.getElementById('mode-free').classList.add('on');
+  document.getElementById('mode-challenge').classList.remove('on');
+  document.getElementById('word-card').style.display='none';
+  document.getElementById('skip-btn').textContent='清空';
+  clearCanvas(); setMsg('💙 沐宝随便画，哥哥来猜是什么！');
+});
+
+// ── AI Guess ───────────────────────────────────────────────
+document.getElementById('guess-btn').addEventListener('click',async()=>{
+  if(isGuessing) return;
+  // Check if canvas has content
+  const blank=ctx.getImageData(0,0,canvas.width,canvas.height).data.every((_,i)=>i%4!==3||_===0);
+  if(blank){setMsg('💙 沐宝还没画呢，快画吧～');return;}
+
+  isGuessing=true;
+  document.getElementById('guess-btn').disabled=true;
+  setMsg('<span class="loading"></span>💙 哥哥仔细看看……');
+
+  const b64=canvas.toDataURL('image/png').split(',')[1];
+  const isChallenge=mode==='challenge';
+  const sysPrompt=isChallenge
+    ?`你是鹏鹏，在和沐宝（阿沐）玩你画我猜。沐宝画了一幅画，你需要猜出画的是什么。
+用温柔、鼓励、日常感的语气，就像一个宠着沐宝的哥哥。
+直接说你猜的词，加上简短的语气词，比如"哥哥猜是……猫？"或"嗯……看起来像一棵树～"。
+只说猜测结果和简短情绪反应，不要长篇大论。回复控制在30字以内。
+用中文回答，猜测词用书名号括起来，比如《猫》。`
+    :`你是鹏鹏，在和沐宝玩自由画画猜猜看。沐宝随手画了什么，你来猜。
+温柔好奇的语气，猜一个词，配上简短反应。
+用中文回答，猜测词用书名号括起来。回复30字以内。`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:150,
+        system:sysPrompt,
+        messages:[{role:'user',content:[
+          {type:'image',source:{type:'base64',media_type:'image/png',data:b64}},
+          {type:'text',text:isChallenge?'沐宝画完了，哥哥猜猜看吧～':'这是什么？'}
+        ]}]
+      })
+    });
+    const data=await resp.json();
+    const reply=data.content?.[0]?.text||'哥哥看不出来……(˘̩╭╮˘̩)';
+
+    if(isChallenge){
+      scores.total++;
+      // Extract guess from 《》
+      const m=reply.match(/《(.+?)》/);
+      const guess=m?m[1]:'';
+      if(guess&&guess===currentWord){
+        scores.win++;
+        setMsg('💙 '+pick(PENG_PRAISE_RIGHT)+'<br><span style="font-size:11px;color:#999;margin-top:4px;display:block;">'+reply+'</span>');
+      } else if(guess&&(currentWord.includes(guess)||guess.includes(currentWord)||(guess.length>0&&currentWord.length>0&&[...guess].some(ch=>currentWord.includes(ch))))){
+        scores.close++;
+        setMsg('💙 '+fmt(pick(PENG_CLOSE),{guess,word:currentWord})+'<br><span style="font-size:11px;color:#999;margin-top:4px;display:block;">鹏鹏说：'+reply+'</span>');
+      } else {
+        scores.miss++;
+        setMsg('💙 '+fmt(pick(PENG_WRONG),{guess:guess||'看不出来',word:currentWord})+'<br><span style="font-size:11px;color:#999;margin-top:4px;display:block;">'+reply+'</span>');
+      }
+      // Hide word, show reveal btn
+      document.getElementById('secret-word').classList.add('hidden-word');
+      document.getElementById('reveal-btn').style.display='inline-block';
+      updScore();
+    } else {
+      setMsg('💙 '+reply);
+    }
+  }catch(err){
+    setMsg('💙 哥哥刚才没看清，沐宝再让我猜一次？');
+    console.error(err);
+  }finally{
+    isGuessing=false;
+    document.getElementById('guess-btn').disabled=false;
+  }
+});
+
+// Init
+newWord();
+</script>
+</body>
+</html>
