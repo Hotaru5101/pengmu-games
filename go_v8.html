@@ -1,0 +1,1153 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>围棋 · 鹏鹏 vs 阿沐</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#f4f2ef;--card:#fff;--text:#111;--muted:#888;--border:rgba(0,0,0,0.09);--board:#dcbc6e;}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 32px;}
+h1{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;}
+
+/* ── Tutorial ── */
+#tut-phase{width:100%;max-width:400px;display:flex;flex-direction:column;align-items:center;gap:12px;}
+.tut-card{width:100%;background:var(--card);border-radius:14px;border:1px solid var(--border);
+  padding:18px 18px 14px;box-shadow:0 2px 10px rgba(0,0,0,.06);}
+.tut-title{font-size:15px;font-weight:700;margin-bottom:8px;}
+.tut-desc{font-size:13px;color:#444;line-height:1.85;white-space:pre-line;}
+.tut-canvas-wrap{border-radius:10px;overflow:hidden;border:1px solid var(--border);
+  background:var(--board);width:100%;touch-action:none;}
+canvas.tut-cv{display:block;width:100%;height:auto;}
+.dots{display:flex;gap:5px;justify-content:center;}
+.dot{width:7px;height:7px;border-radius:50%;background:#ddd;}
+.dot.on{background:#333;}
+.tnav{display:flex;gap:8px;}
+.btn-main{font-family:inherit;font-size:13px;font-weight:500;padding:8px 22px;border-radius:22px;
+  border:1px solid rgba(0,0,0,.15);background:transparent;color:#333;cursor:pointer;transition:all .15s;}
+.btn-main:hover{background:rgba(0,0,0,.05);}
+.btn-main.primary{background:#111;color:#fff;border-color:#111;}
+.btn-main.primary:hover{background:#333;}
+#tut-msg{font-size:13px;color:#333;font-weight:500;text-align:center;min-height:20px;}
+
+/* ── Game ── */
+#game-phase{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;}
+.top-bar{display:flex;align-items:center;gap:16px;width:100%;max-width:400px;justify-content:center;}
+.player{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:72px;}
+.pbadge{font-size:11px;padding:2px 10px;border-radius:20px;font-weight:500;}
+.pb-b{background:rgba(0,0,0,.08);color:#222;}
+.pb-w{background:rgba(200,180,100,.18);color:#7a6020;}
+.tdot{width:9px;height:9px;border-radius:50%;background:#ddd;border:1.5px solid #ccc;transition:all .2s;}
+.tdot.ab{background:#111;border-color:#111;}
+.tdot.aw{background:#dcbc6e;border-color:#b09040;}
+.plbl{font-size:11px;color:var(--muted);}
+.pcap{font-size:18px;font-weight:700;font-family:'Space Mono',monospace;}
+.pcap-lbl{font-size:9px;color:var(--muted);letter-spacing:.08em;}
+.ctr{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.vs{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+#ginfo{font-size:11px;color:var(--muted);}
+
+.board-wrap{border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,.15);
+  box-shadow:0 4px 20px rgba(0,0,0,.15);background:var(--board);touch-action:none;
+  width:100%;max-width:400px;cursor:pointer;}
+#board{display:block;width:100%;height:auto;}
+
+#msg{width:100%;max-width:400px;font-size:13px;color:#333;font-weight:500;
+  text-align:center;min-height:36px;line-height:1.7;padding:0 8px;}
+
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;}
+.btn{font-family:inherit;font-size:12px;padding:7px 18px;border-radius:20px;
+  border:1px solid var(--border);background:transparent;color:#555;cursor:pointer;transition:all .15s;}
+.btn:hover{border-color:#444;color:#222;}
+.btn.primary{background:#111;color:#fff;border:none;}
+.btn.primary:hover{background:#333;}
+.btn.danger{border-color:rgba(200,0,0,.3);color:#c00;}
+
+.score-row{display:flex;gap:10px;width:100%;max-width:400px;}
+.sc{flex:1;background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:7px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.sc-n{font-size:20px;font-weight:700;font-family:'Space Mono',monospace;}
+.sc-l{font-size:10px;color:var(--muted);}
+.sc.win .sc-n{color:#22a060;}.sc.loss .sc-n{color:#c00;}
+.hidden{display:none!important;}
+
+/* ── Difficulty row ── */
+.diff-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;
+  width:100%;max-width:400px;}
+.diff-lbl{font-size:11px;color:var(--muted);}
+.diff-btn{font-family:inherit;font-size:11px;padding:4px 13px;border-radius:16px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.diff-btn:hover{border-color:#888;color:#333;}
+.diff-btn.on{background:rgba(0,0,0,.08);border-color:rgba(0,0,0,.3);color:#222;font-weight:500;}
+
+/* ── Review panel ── */
+#review-phase{display:flex;flex-direction:column;align-items:center;gap:10px;width:100%;}
+.review-top{display:flex;align-items:center;gap:10px;width:100%;max-width:400px;justify-content:space-between;}
+.review-title{font-family:'Space Mono',monospace;font-size:12px;color:var(--muted);letter-spacing:.1em;}
+.review-step{font-size:12px;color:#555;font-family:'Space Mono',monospace;}
+.review-board-wrap{border-radius:12px;overflow:hidden;border:1px solid rgba(0,0,0,.15);
+  box-shadow:0 4px 20px rgba(0,0,0,.15);background:var(--board);touch-action:none;
+  width:100%;max-width:400px;}
+#review-board{display:block;width:100%;height:auto;}
+#review-msg{width:100%;max-width:400px;font-size:13px;color:#555;text-align:center;
+  min-height:20px;padding:0 8px;line-height:1.65;}
+.review-nav{display:flex;gap:8px;align-items:center;}
+.review-btn{font-family:inherit;font-size:13px;padding:7px 18px;border-radius:20px;
+  border:1px solid var(--border);background:transparent;color:#555;cursor:pointer;transition:all .15s;}
+.review-btn:hover{border-color:#444;color:#222;}
+.review-btn.pri{background:#111;color:#fff;border-color:#111;}
+.review-btn:disabled{opacity:.35;cursor:not-allowed;}
+
+.record-wrap{width:100%;max-width:400px;}
+.record-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;}
+.record-title{font-size:11px;color:var(--muted);font-family:'Space Mono',monospace;letter-spacing:.06em;}
+.record-clear{font-size:11px;color:#bbb;cursor:pointer;background:none;border:none;font-family:inherit;}
+.record-clear:hover{color:#888;}
+.record-table{width:100%;border-collapse:collapse;font-size:11px;}
+.record-table th{color:#aaa;font-weight:400;padding:4px 6px;text-align:center;
+  border-bottom:1px solid var(--border);letter-spacing:.04em;}
+.record-table td{padding:5px 6px;text-align:center;border-bottom:1px solid rgba(0,0,0,.05);color:#444;}
+.record-table tr:last-child td{border-bottom:none;}
+.record-table td:first-child{text-align:left;font-weight:500;color:#333;}
+.record-table .r-win{color:#22a060;font-weight:600;}
+.record-table .r-loss{color:#c00;font-weight:600;}
+
+.timer-bar{display:flex;align-items:center;gap:7px;justify-content:center;
+  width:100%;max-width:400px;}
+.timer-lbl{font-size:10px;color:var(--muted);}
+#timer{font-family:'Space Mono',monospace;font-size:14px;color:#555;letter-spacing:.08em;}
+
+/* ── Tips ── */
+.board-area{display:flex;align-items:flex-start;gap:10px;width:100%;justify-content:center;}
+.tips-panel{width:86px;flex-shrink:0;display:none;flex-direction:column;gap:7px;}
+@media(min-width:540px){.tips-panel{display:flex;}}
+.tip-card{background:var(--card);border:1px solid var(--border);border-radius:10px;
+  padding:8px 9px;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.tip-label{font-size:9px;color:#bbb;letter-spacing:.06em;margin-bottom:4px;text-transform:uppercase;}
+.tip-body{font-size:11px;color:#444;line-height:1.65;}
+.tip-hl{font-size:10px;color:#9a6520;font-weight:500;margin-top:4px;line-height:1.5;}
+.tips-below{display:flex;gap:8px;width:100%;max-width:400px;}
+.tips-below .tip-card{flex:1;}
+@media(min-width:540px){.tips-below{display:none;}}
+</style>
+</head>
+<body>
+<h1>围 棋</h1>
+
+<!-- Tutorial -->
+<div id="tut-phase">
+  <div id="tut-msg"></div>
+  <div class="dots" id="tut-dots"></div>
+
+  <div id="ts0" class="tut-card">
+    <div class="tut-title">⚫ 第一步 · 认识棋盘</div>
+    <div class="tut-desc">围棋在线条的交叉点上落子，不是格子里！
+9×9共81个交叉点，黑方先走。
+点击棋盘上任意交叉点，试着落一颗子～</div>
+    <div class="tut-canvas-wrap" style="margin-top:10px;"><canvas id="tcv0" class="tut-cv"></canvas></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center;">↑ 点击棋盘任意位置落子</div>
+  </div>
+
+  <div id="ts1" class="tut-card hidden">
+    <div class="tut-title">⚫ 第二步 · 什么是"气"</div>
+    <div class="tut-desc">每颗棋子上下左右紧邻的空交叉点，叫做"气"。
+
+棋子连在一起，共享彼此的气。
+气多，棋子越安全；气少，越危险。
+
+图中高亮的就是这颗黑子的气↓</div>
+    <div class="tut-canvas-wrap" style="margin-top:10px;"><canvas id="tcv1" class="tut-cv"></canvas></div>
+  </div>
+
+  <div id="ts2" class="tut-card hidden">
+    <div class="tut-title">⚫ 第三步 · 提子</div>
+    <div class="tut-desc">当一颗（或一块）棋子的气全部被占满，就被"提走"——从棋盘上移除！
+
+图中黑子已经把白子围住只剩一口气了。
+点击那个最后的空位，试着提掉白子！↓</div>
+    <div class="tut-canvas-wrap" style="margin-top:10px;"><canvas id="tcv2" class="tut-cv"></canvas></div>
+    <div style="font-size:11px;color:var(--muted);margin-top:6px;text-align:center;" id="t2-hint">↑ 点击白子唯一的气，把它提走！</div>
+  </div>
+
+  <div id="ts3" class="tut-card hidden">
+    <div class="tut-title">⚫ 第四步 · 禁入点</div>
+    <div class="tut-desc">有些位置不能落子——
+如果落下去自己立刻没有气，
+而且没有吃掉对方任何子，就是"禁入点"。
+
+图中红色标注的位置，黑子不能落在那里。
+落子要确保自己有气才行！</div>
+    <div class="tut-canvas-wrap" style="margin-top:10px;"><canvas id="tcv3" class="tut-cv"></canvas></div>
+  </div>
+
+  <div id="ts4" class="tut-card hidden">
+    <div class="tut-title">⚫ 第五步 · 怎么赢</div>
+    <div class="tut-desc">这是简化版围棋——<b>谁提的子多，谁就赢！</b>
+
+每提一颗对方棋子得1分。
+按"认输"可以随时结束对局。
+
+小技巧：
+· 多落子在对方棋子周围，压缩对方的气
+· 自己的棋子尽量连成一块，气更多更安全
+· 对方只剩1口气时，果断出手提子！
+
+现在开始，哥哥陪你下第一局 💙</div>
+  </div>
+
+  <div class="tnav">
+    <button class="btn-main" id="tprev" style="visibility:hidden;">← 上一步</button>
+    <button class="btn-main primary" id="tnext">下一步 →</button>
+  </div>
+</div>
+
+<!-- Game -->
+<div id="game-phase" class="hidden">
+  <div class="top-bar">
+    <div class="player">
+      <div class="pbadge pb-b">阿沐 ⚫</div>
+      <div class="tdot" id="dot-b"></div>
+      <div class="pcap" id="cap-b">0</div>
+      <div class="pcap-lbl">提子</div>
+    </div>
+    <div class="ctr">
+      <div class="vs">VS</div>
+      <div id="ginfo">第 1 局</div>
+    </div>
+    <div class="player">
+      <div class="pbadge pb-w">鹏鹏 ⚪</div>
+      <div class="tdot" id="dot-w"></div>
+      <div class="pcap" id="cap-w">0</div>
+      <div class="pcap-lbl">提子</div>
+    </div>
+  </div>
+
+  <div class="timer-bar">
+    <span class="timer-lbl">本局用时</span>
+    <span id="timer">00:00</span>
+  </div>
+
+  <div class="board-area">
+    <div class="tips-panel">
+      <div class="tip-card">
+        <div class="tip-label">围棋技巧</div>
+        <div class="tip-body" id="tip-l1"></div>
+        <div class="tip-hl" id="tip-l1h"></div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-label">口诀</div>
+        <div class="tip-body" id="tip-l2"></div>
+      </div>
+    </div>
+
+    <div class="board-wrap"><canvas id="board"></canvas></div>
+
+    <div class="tips-panel">
+      <div class="tip-card">
+        <div class="tip-label">围棋技巧</div>
+        <div class="tip-body" id="tip-r1"></div>
+        <div class="tip-hl" id="tip-r1h"></div>
+      </div>
+      <div class="tip-card">
+        <div class="tip-label">口诀</div>
+        <div class="tip-body" id="tip-r2"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tips-below">
+    <div class="tip-card">
+      <div class="tip-label">今日一技</div>
+      <div class="tip-body" id="tip-b1"></div>
+      <div class="tip-hl" id="tip-b1h"></div>
+    </div>
+    <div class="tip-card">
+      <div class="tip-label">口诀</div>
+      <div class="tip-body" id="tip-b2"></div>
+    </div>
+  </div>
+  <div id="msg">💙 沐宝先走，黑子落在交叉点上哦。</div>
+
+  <div class="diff-row">
+    <span class="diff-lbl">鹏鹏模式</span>
+    <button class="diff-btn on" data-d="slack">摸鱼</button>
+    <button class="diff-btn" data-d="easy">陪练</button>
+    <button class="diff-btn" data-d="hard">努力了</button>
+    <button class="diff-btn" data-d="serious">认真了</button>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn primary" id="new-btn">重新开始</button>
+    <button class="btn" id="undo-btn">↩ 悔棋</button>
+    <button class="btn danger" id="resign-btn">认输</button>
+    <button class="btn" id="hint-btn">💡 提示</button>
+    <button class="btn" id="tut-back-btn">教学</button>
+  </div>
+
+  <div class="record-wrap">
+    <div class="record-hd">
+      <span class="record-title">对战记录</span>
+      <button class="record-clear" id="clear-record-btn">清除</button>
+    </div>
+    <table class="record-table" id="record-table">
+      <thead>
+        <tr>
+          <th>模式</th><th>赢</th><th>输</th><th>和</th><th>总局</th><th>胜率</th><th>均时</th>
+        </tr>
+      </thead>
+      <tbody id="record-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Review -->
+<div id="review-phase" class="hidden">
+  <div class="review-top">
+    <span class="review-title">复 盘</span>
+    <span class="review-step" id="review-step">第 0 / 0 手</span>
+  </div>
+  <div class="review-board-wrap"><canvas id="review-board"></canvas></div>
+  <div id="review-msg"></div>
+  <div class="review-nav">
+    <button class="review-btn" id="rv-first">⇤</button>
+    <button class="review-btn" id="rv-prev">← 上一手</button>
+    <button class="review-btn" id="rv-next">下一手 →</button>
+    <button class="review-btn" id="rv-last">⇥</button>
+  </div>
+  <button class="review-btn pri" id="rv-back">回到对局</button>
+</div>
+<script>
+const N=9;
+let CELL=40, PAD=28;
+let board=[],turn='b',capB=0,capW=0,gameOver=false,gCount=0;
+let lastMove=null,prevBoard=null;
+let timerStarted=false;
+let moveHistory=[]; // [{board, capB, capW, lastMove, prevBoard, who}]
+
+// ── Difficulty ────────────────────────────────────────────────
+let diff='slack'; // slack | easy | hard | serious
+const DIFF_LABEL={slack:'鹏鹏摸鱼',easy:'鹏鹏陪练',hard:'鹏鹏努力了',serious:'鹏鹏认真了'};
+
+// ── Match records per difficulty ──────────────────────────────
+// {w, l, d, t, totalSec}
+let records={
+  slack:{w:0,l:0,d:0,t:0,totalSec:0},
+  easy:{w:0,l:0,d:0,t:0,totalSec:0},
+  hard:{w:0,l:0,d:0,t:0,totalSec:0},
+  serious:{w:0,l:0,d:0,t:0,totalSec:0},
+};
+
+const cv=document.getElementById('board');
+const ctx=cv.getContext('2d');
+
+function calcSize(){
+  const maxW=Math.max(200,Math.min(window.innerWidth-20,400));
+  CELL=Math.max(20,Math.floor((maxW-2)/N));
+  PAD=Math.max(14,Math.floor(CELL*0.7));
+  const sz=CELL*(N-1)+PAD*2;
+  cv.width=cv.height=sz;
+}
+calcSize();
+window.addEventListener('resize',()=>{calcSize();drawBoard();});
+
+// ── Go logic ────────────────────────────────────────────────
+function emptyBoard(){return Array.from({length:N},()=>Array(N).fill(null));}
+
+function getGroup(bd,r,c){
+  const col=bd[r][c]; if(!col)return{stones:[],libs:new Set()};
+  const visited=new Set(), libs=new Set();
+  const stack=[[r,c]];
+  while(stack.length){
+    const[cr,cc]=stack.pop();
+    const key=cr+','+cc;
+    if(visited.has(key))continue;
+    visited.add(key);
+    for(const[nr,nc] of neighbors(cr,cc)){
+      if(bd[nr][nc]===null)libs.add(nr+','+nc);
+      else if(bd[nr][nc]===col&&!visited.has(nr+','+nc))stack.push([nr,nc]);
+    }
+  }
+  return{stones:[...visited].map(k=>k.split(',').map(Number)),libs};
+}
+
+function neighbors(r,c){
+  const res=[];
+  if(r>0)res.push([r-1,c]);if(r<N-1)res.push([r+1,c]);
+  if(c>0)res.push([r,c-1]);if(c<N-1)res.push([r,c+1]);
+  return res;
+}
+
+function tryPlace(bd,r,c,col){
+  if(bd[r][c])return null;
+  const nb=bd.map(row=>[...row]);
+  nb[r][c]=col;
+  const opp=col==='b'?'w':'b';
+  let captured=0;
+  // remove captured opponent groups
+  for(const[nr,nc] of neighbors(r,c)){
+    if(nb[nr][nc]===opp){
+      const g=getGroup(nb,nr,nc);
+      if(g.libs.size===0){captured+=g.stones.length;g.stones.forEach(([sr,sc])=>nb[sr][sc]=null);}
+    }
+  }
+  // check self-capture
+  const self=getGroup(nb,r,c);
+  if(self.libs.size===0&&captured===0)return null; // forbidden
+  return{nb,captured};
+}
+
+// ── Drawing ──────────────────────────────────────────────────
+function cx(c){return PAD+c*CELL;}
+function cy(r){return PAD+r*CELL;}
+
+let hintMove=null; // {r,c} suggested move for player
+
+function drawBoard(hintR=-1,hintC=-1,hintLibs=null,forbidList=null){
+  const sz=cv.width;
+  ctx.fillStyle='#dcbc6e';ctx.fillRect(0,0,sz,sz);
+  // grid
+  ctx.strokeStyle='rgba(0,0,0,0.55)';ctx.lineWidth=0.8;
+  for(let i=0;i<N;i++){
+    ctx.beginPath();ctx.moveTo(cx(0),cy(i));ctx.lineTo(cx(N-1),cy(i));ctx.stroke();
+    ctx.beginPath();ctx.moveTo(cx(i),cy(0));ctx.lineTo(cx(i),cy(N-1));ctx.stroke();
+  }
+  // star points (天元 + 4隅)
+  ctx.fillStyle='rgba(0,0,0,0.7)';
+  [[2,2],[2,6],[6,2],[6,6],[4,4]].forEach(([r,c])=>{
+    ctx.beginPath();ctx.arc(cx(c),cy(r),CELL*0.08,0,Math.PI*2);ctx.fill();
+  });
+  // last move highlight
+  if(lastMove){
+    ctx.fillStyle='rgba(0,0,0,0.12)';
+    ctx.fillRect(cx(lastMove[1])-CELL*0.5,cy(lastMove[0])-CELL*0.5,CELL,CELL);
+  }
+  // hint move — green pulsing ring
+  if(hintMove&&!gameOver){
+    const hx=cx(hintMove.c),hy=cy(hintMove.r);
+    ctx.beginPath();ctx.arc(hx,hy,CELL*0.38,0,Math.PI*2);
+    ctx.strokeStyle='rgba(0,160,70,0.85)';ctx.lineWidth=2.2;ctx.stroke();
+    ctx.beginPath();ctx.arc(hx,hy,CELL*0.38,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,200,80,0.18)';ctx.fill();
+    // small dot center
+    ctx.beginPath();ctx.arc(hx,hy,CELL*0.1,0,Math.PI*2);
+    ctx.fillStyle='rgba(0,160,70,0.7)';ctx.fill();
+  }
+  // liberty hints
+  if(hintLibs)hintLibs.forEach(k=>{
+    const[r,c]=k.split(',').map(Number);
+    ctx.strokeStyle='rgba(0,160,80,0.7)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(cx(c),cy(r),CELL*0.22,0,Math.PI*2);ctx.stroke();
+    ctx.fillStyle='rgba(0,200,80,0.25)';ctx.fill();
+  });
+  // forbidden marks
+  if(forbidList)forbidList.forEach(([r,c])=>{
+    ctx.strokeStyle='rgba(200,0,0,0.7)';ctx.lineWidth=2;
+    ctx.beginPath();
+    ctx.moveTo(cx(c)-CELL*0.2,cy(r)-CELL*0.2);ctx.lineTo(cx(c)+CELL*0.2,cy(r)+CELL*0.2);ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx(c)+CELL*0.2,cy(r)-CELL*0.2);ctx.lineTo(cx(c)-CELL*0.2,cy(r)+CELL*0.2);ctx.stroke();
+  });
+  // stones
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(!board[r][c])continue;
+    const isB=board[r][c]==='b';
+    const x=cx(c),y=cy(r),rad=CELL*0.44;
+    ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);
+    const grad=ctx.createRadialGradient(x-rad*0.3,y-rad*0.3,rad*0.1,x,y,rad);
+    if(isB){grad.addColorStop(0,'#555');grad.addColorStop(1,'#111');}
+    else{grad.addColorStop(0,'#fff');grad.addColorStop(1,'#e8e0d0');}
+    ctx.fillStyle=grad;ctx.fill();
+    ctx.strokeStyle=isB?'rgba(0,0,0,0.5)':'rgba(160,140,80,0.6)';
+    ctx.lineWidth=0.8;ctx.stroke();
+    // last move marker
+    if(lastMove&&lastMove[0]===r&&lastMove[1]===c){
+      ctx.beginPath();ctx.arc(x,y,rad*0.25,0,Math.PI*2);
+      ctx.fillStyle=isB?'rgba(255,255,255,0.6)':'rgba(0,0,0,0.4)';ctx.fill();
+    }
+  }
+}
+
+function updUI(){
+  document.getElementById('cap-b').textContent=capB;
+  document.getElementById('cap-w').textContent=capW;
+  document.getElementById('dot-b').className='tdot'+(turn==='b'&&!gameOver?' ab':'');
+  document.getElementById('dot-w').className='tdot'+(turn==='w'&&!gameOver?' aw':'');
+}
+
+// returns a mood message based on game state, or null if nothing notable
+function getMoodMsg(){
+  if(gameOver) return '(◕‿◕✿) 下完了！可以看复盘哦。';
+  const diff=capB-capW;
+  let playerAtari=false;
+  const seen=new Set();
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(board[r][c]==='b'){
+      const k=r+','+c; if(seen.has(k))continue;
+      const g=getGroup(board,r,c);
+      g.stones.forEach(([sr,sc])=>seen.add(sr+','+sc));
+      if(g.libs.size===1){playerAtari=true;break;}
+    }
+  }
+  if(playerAtari&&turn==='b') return '💙 (；°△°) 有棋子快没气了，沐宝注意一下！';
+  if(diff>=6)  return '💙 Σ(°д°lll) 哥哥有点跟不上沐宝了……';
+  if(diff>=3)  return '💙 ( •̀ω•́ ) 沐宝提子比哥哥多，加油！';
+  if(diff>=1)  return '💙 (´▽`) 沐宝稍微领先，继续！';
+  if(diff===0) return null; // 平局时不特别说
+  if(diff>=-2) return '💙 ( ˘ε˘) 哥哥提子多一点，沐宝加油～';
+  if(diff>=-5) return '💙 ( ¬‿¬) 哥哥认真一下……';
+  return '💙 (`Д´) 哥哥这局提了不少，沐宝使劲！';
+}
+
+// ── Dialogue ────────────────────────────────────────────────
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const MSG_START=['💙 沐宝先走，黑子落在交叉点上哦。','💙 哥哥等着沐宝，先走吧～','💙 开始了！沐宝不用紧张，慢慢走。'];
+const MSG_CAP_B=['💙 哇！沐宝提子了！','💙 沐宝吃掉了哥哥的棋子！','💙 沐宝手很准嘛！'];
+const MSG_CAP_W=['💙 哥哥提子了，沐宝小心。','💙 嗯，哥哥吃掉了，沐宝想想接下来怎么走。','💙 哥哥这步……','💙 哥哥拿走了一颗，沐宝加油！'];
+const MSG_WIN=['💙 🎉 沐宝赢了！提子更多，哥哥认输。','💙 沐宝赢了，提得真好！','💙 这局沐宝棋感不错哦，赢了！'];
+const MSG_LOSE=['💙 这局哥哥提子多一点，沐宝再来？','💙 哥哥这次运气好一点，下局沐宝会更好的。','💙 沐宝不要气馁，再来一局！'];
+const MSG_WIN_CAP=['💙 🎉 沐宝赢了！提子10颗，直接获胜！','💙 提子够了，沐宝这局赢！( ´ ▽ ` )ﾉ'];
+const MSG_LOSE_CAP=['💙 哥哥提子到10颗了，这局哥哥赢，再来？','💙 哥哥提子够了，沐宝下局加油！'];
+const MSG_RESIGN_B=['💙 沐宝认输了，下局哥哥好好陪你。','💙 没关系，再来一局，哥哥等你。'];
+const MSG_PENG={
+  slack:['嗯。','哥哥随便走走。','( ˘ω˘ )','……','这里？好像行。'],
+  easy:['哥哥落子了。','考虑了一下。','……就这里。','想好了。'],
+  hard:['哥哥认真一点了。','这步哥哥想了想。','沐宝看好了。','嗯，就这里。'],
+  serious:['哥哥不让了。','……这步。','沐宝，哥哥认真的。','想清楚了。'],
+};
+function showMsg(t){document.getElementById('msg').textContent=t;}
+
+// ── AI ───────────────────────────────────────────────────────
+// Score a board position for white (higher = better for white)
+function scoreBoard(nb){
+  let s=0;
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(!nb[r][c])continue;
+    const isW=nb[r][c]==='w';
+    const g=getGroup(nb,r,c);
+    const libs=g.libs.size;
+    if(isW)s+=libs*0.5;else s-=libs*0.5;
+  }
+  return s;
+}
+
+// ── Hint calculation (same logic as 认真 AI but for player) ──
+function calcHint(){
+  if(gameOver||turn!=='b')return null;
+  const moves=[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const res=tryPlace(board,r,c,'b');
+    if(res){
+      const key=res.nb.map(row=>row.join('')).join('');
+      if(prevBoard&&key===prevBoard)continue;
+      moves.push({r,c,res,cap:res.captured});
+    }
+  }
+  if(!moves.length)return null;
+  // 1. capture moves
+  const capMoves=moves.filter(m=>m.cap>0);
+  if(capMoves.length)return capMoves.sort((a,b)=>b.cap-a.cap)[0];
+  // 2. atari threats against white
+  const atariMoves=moves.filter(m=>
+    neighbors(m.r,m.c).some(([nr,nc])=>{
+      if(board[nr][nc]!=='w')return false;
+      const g=getGroup(m.res.nb,nr,nc);
+      return g&&g.libs.size===1;
+    })
+  );
+  if(atariMoves.length)return atariMoves[Math.floor(Math.random()*atariMoves.length)];
+  // 3. board score (negative because we're scoring for black)
+  const scored=moves.map(m=>({...m,score:-scoreBoard(m.res.nb)}));
+  scored.sort((a,b)=>b.score-a.score);
+  return scored[0];
+}
+
+function aiMove(){
+  if(gameOver)return;
+  const moves=[];
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    const res=tryPlace(board,r,c,'w');
+    if(res){
+      const key=res.nb.map(row=>row.join('')).join('');
+      if(prevBoard&&key===prevBoard)continue;
+      moves.push({r,c,res,cap:res.captured});
+    }
+  }
+  if(!moves.length){endGame('b','pass');return;}
+
+  let chosen;
+
+  if(diff==='slack'){
+    // 摸鱼：mostly random, 20% chance capture if available
+    const capMoves=moves.filter(m=>m.cap>0);
+    if(capMoves.length&&Math.random()<0.2)
+      chosen=capMoves[Math.floor(Math.random()*capMoves.length)];
+    else
+      chosen=moves[Math.floor(Math.random()*moves.length)];
+
+  }else if(diff==='easy'){
+    // 陪练：capture 60% of the time, otherwise adjacent or random
+    const capMoves=moves.filter(m=>m.cap>0);
+    if(capMoves.length&&Math.random()<0.6){
+      chosen=capMoves[Math.floor(Math.random()*capMoves.length)];
+    }else{
+      const adjMoves=moves.filter(m=>neighbors(m.r,m.c).some(([nr,nc])=>board[nr][nc]==='b'));
+      if(adjMoves.length&&Math.random()<0.5)
+        chosen=adjMoves[Math.floor(Math.random()*adjMoves.length)];
+      else
+        chosen=moves[Math.floor(Math.random()*moves.length)];
+    }
+
+  }else if(diff==='hard'){
+    // 努力：prioritise captures, then threaten (reduce black libs), then adjacent
+    const capMoves=moves.filter(m=>m.cap>0);
+    if(capMoves.length){
+      chosen=capMoves.sort((a,b)=>b.cap-a.cap)[0];
+    }else{
+      // find moves that reduce black liberties most
+      const scored=moves.map(m=>{
+        let threat=0;
+        neighbors(m.r,m.c).forEach(([nr,nc])=>{
+          if(board[nr][nc]==='b'){
+            const g=getGroup(m.res.nb,nr,nc);
+            if(g)threat+=(4-g.libs.size);
+          }
+        });
+        return{...m,threat};
+      });
+      scored.sort((a,b)=>b.threat-a.threat);
+      // pick from top 3 to keep some randomness
+      const pool=scored.slice(0,Math.min(3,scored.length));
+      chosen=pool[Math.floor(Math.random()*pool.length)];
+    }
+
+  }else{
+    // 认真：full greedy — capture > threaten atari > board score
+    const capMoves=moves.filter(m=>m.cap>0);
+    if(capMoves.length){
+      chosen=capMoves.sort((a,b)=>b.cap-a.cap)[0];
+    }else{
+      // find atari threats (reduce opponent group to 1 lib)
+      const atariMoves=moves.filter(m=>{
+        return neighbors(m.r,m.c).some(([nr,nc])=>{
+          if(board[nr][nc]!=='b')return false;
+          const g=getGroup(m.res.nb,nr,nc);
+          return g&&g.libs.size===1;
+        });
+      });
+      if(atariMoves.length){
+        chosen=atariMoves[Math.floor(Math.random()*atariMoves.length)];
+      }else{
+        // pick best board score
+        const scored=moves.map(m=>({...m,score:scoreBoard(m.res.nb)}));
+        scored.sort((a,b)=>b.score-a.score);
+        chosen=scored[0];
+      }
+    }
+  }
+
+  moveHistory.push({board:board.map(r=>[...r]),capB,capW,lastMove,prevBoard,who:'w'});
+  prevBoard=board.map(row=>row.join('')).join('');
+  board=chosen.res.nb;
+  capW+=chosen.cap;
+  lastMove=[chosen.r,chosen.c];
+  if(chosen.cap>0)showMsg(pick(MSG_CAP_W));
+  else{
+    const m=getMoodMsg();
+    if(m&&Math.random()<0.5)showMsg(m);
+    else if(Math.random()<0.4)showMsg('💙 '+pick(MSG_PENG[diff]));
+  }
+  turn='b';
+  updUI();drawBoard();
+  if(chosen.cap>0)checkWin();
+}
+
+// ── Player input ─────────────────────────────────────────────
+function getPos(e){
+  const rect=cv.getBoundingClientRect();
+  const sx=cv.width/rect.width,sy=cv.height/rect.height;
+  let px,py;
+  if(e.changedTouches&&e.changedTouches.length){
+    px=(e.changedTouches[0].clientX-rect.left)*sx;
+    py=(e.changedTouches[0].clientY-rect.top)*sy;
+  } else {
+    px=(e.clientX-rect.left)*sx;
+    py=(e.clientY-rect.top)*sy;
+  }
+  const c=Math.round((px-PAD)/CELL);
+  const r=Math.round((py-PAD)/CELL);
+  if(r>=0&&r<N&&c>=0&&c<N)return{r,c};
+  return null;
+}
+
+function handleClick(e){
+  e.preventDefault();
+  if(gameOver||turn!=='b')return;
+  const pos=getPos(e);if(!pos)return;
+  const{r,c}=pos;
+  const res=tryPlace(board,r,c,'b');
+  if(!res){showMsg('💙 这里不能落子哦，沐宝换个地方～');return;}
+  const key=res.nb.map(row=>row.join('')).join('');
+  if(prevBoard&&key===prevBoard){showMsg('💙 打劫！这步会形成循环，不能下哦。');return;}
+  // start timer on first move
+  if(!timerStarted){timerStarted=true;startTimer();}
+  hintMove=null;
+  // save history before move
+  moveHistory.push({board:board.map(r=>[...r]),capB,capW,lastMove,prevBoard,who:'b'});
+  prevBoard=board.map(row=>row.join('')).join('');
+  board=res.nb;
+  capB+=res.captured;
+  lastMove=[r,c];
+  if(res.captured>0)showMsg(pick(MSG_CAP_B));
+  else{const m=getMoodMsg();if(m)showMsg(m);}
+  turn='w';
+  updUI();drawBoard();
+  if(checkWin())return;
+  setTimeout(aiMove,600+Math.floor(Math.random()*400));
+}
+
+cv.addEventListener('click',handleClick);
+cv.addEventListener('touchend',handleClick,{passive:false});
+
+function checkWin(){
+  if(capB>=10){endGame('b','capture');return true;}
+  if(capW>=10){endGame('w','capture');return true;}
+  return false;
+}
+
+function endGame(winner,how){
+  gameOver=true;stopTimer();
+  // save final board state to history
+  moveHistory.push({board:board.map(r=>[...r]),capB,capW,lastMove,prevBoard,who:'end'});
+  const rec=records[diff];
+  rec.t++;rec.totalSec+=timerSec;
+  if(winner==='b'){rec.w++;showMsg(how==='capture'?pick(MSG_WIN_CAP):pick(MSG_WIN));}
+  else if(winner==='w'){rec.l++;showMsg(how==='capture'?pick(MSG_LOSE_CAP):pick(MSG_LOSE));}
+  else{rec.d++;showMsg('💙 平局，下局继续！');}
+  updUI();updRecord();drawBoard();
+  // offer review via msg area
+  document.getElementById('msg').innerHTML=
+    document.getElementById('msg').textContent+
+    '　<span style="color:#22a060;cursor:pointer;text-decoration:underline;" id="go-review-link">(◕‿◕✿) 看复盘 →</span>';
+  document.getElementById('go-review-link').addEventListener('click',openReview);
+}
+
+function updRecord(){
+  const tbody=document.getElementById('record-body');
+  tbody.innerHTML='';
+  const order=['slack','easy','hard','serious'];
+  const labels={slack:'鹏鹏摸鱼',easy:'鹏鹏陪练',hard:'鹏鹏努力了',serious:'鹏鹏认真了'};
+  order.forEach(d=>{
+    const r=records[d];if(r.t===0)return;
+    const rate=r.t>0?Math.round(r.w/r.t*100)+'%':'—';
+    const avg=r.t>0?fmtTime(Math.round(r.totalSec/r.t)):'—';
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${labels[d]}</td>`+
+      `<td class="r-win">${r.w}</td>`+
+      `<td class="r-loss">${r.l}</td>`+
+      `<td>${r.d}</td>`+
+      `<td>${r.t}</td>`+
+      `<td>${rate}</td>`+
+      `<td>${avg}</td>`;
+    tbody.appendChild(tr);
+  });
+}
+function fmtTime(s){
+  return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+}
+
+function startGame(){
+  stopTimer();
+  board=emptyBoard();turn='b';capB=0;capW=0;
+  gameOver=false;lastMove=null;prevBoard=null;hintMove=null;gCount++;
+  moveHistory=[];
+  timerStarted=false;timerSec=0;updTimer();
+  document.getElementById('ginfo').textContent='第 '+gCount+' 局';
+  showMsg(pick(MSG_START));
+  updUI();drawBoard();
+}
+
+document.getElementById('new-btn').addEventListener('click',startGame);
+document.getElementById('undo-btn').addEventListener('click',()=>{
+  if(gameOver){showMsg('💙 游戏已结束，重新开始再悔棋哦。');return;}
+  // need to undo 2 entries: AI move + player move (or just 1 if first move)
+  if(moveHistory.length===0){showMsg('💙 还没落子，没得悔～');return;}
+  // pop until we reach a player (b) state
+  let popped=0;
+  while(moveHistory.length>0&&popped<2){
+    const h=moveHistory.pop();
+    board=h.board.map(r=>[...r]);
+    capB=h.capB;capW=h.capW;
+    lastMove=h.lastMove;prevBoard=h.prevBoard;
+    popped++;
+    if(h.who==='b')break; // restored to before player's move
+  }
+  turn='b';hintMove=null;
+  updUI();drawBoard();
+  showMsg('💙 悔棋了！沐宝重新想想。');
+});
+document.getElementById('resign-btn').addEventListener('click',()=>{
+  if(gameOver)return;
+  if(!timerStarted){timerStarted=true;startTimer();}
+  endGame('w','resign');
+  showMsg(pick(MSG_RESIGN_B));
+});
+document.getElementById('hint-btn').addEventListener('click',()=>{
+  if(gameOver||turn!=='b'){showMsg('💙 现在不是沐宝的回合哦～');return;}
+  const h=calcHint();
+  if(!h){showMsg('💙 没找到好位置……沐宝自己想想？');return;}
+  hintMove={r:h.r,c:h.c};
+  drawBoard();
+  showMsg('💙 哥哥觉得这里不错，绿圈的位置！');
+});
+document.getElementById('tut-back-btn').addEventListener('click',()=>{
+  stopTimer();
+  document.getElementById('game-phase').classList.add('hidden');
+  document.getElementById('tut-phase').classList.remove('hidden');
+  tStep=0;updateTut();
+});
+
+// ── Difficulty buttons ────────────────────────────────────────
+document.querySelectorAll('.diff-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');
+    diff=btn.dataset.d;
+    const msgs={
+      slack:'💙 鹏鹏慢慢来，随便走走～',
+      easy:'💙 鹏鹏陪练模式，认真一点点。',
+      hard:'💙 哥哥努力了！沐宝加油。',
+      serious:'💙 沐宝……哥哥认真的。'
+    };
+    showMsg(msgs[diff]);
+  });
+});
+document.getElementById('clear-record-btn').addEventListener('click',()=>{
+  records={slack:{w:0,l:0,d:0,t:0,totalSec:0},easy:{w:0,l:0,d:0,t:0,totalSec:0},
+    hard:{w:0,l:0,d:0,t:0,totalSec:0},serious:{w:0,l:0,d:0,t:0,totalSec:0}};
+  updRecord();
+});
+
+// ── Timer ────────────────────────────────────────────────────
+let timerSec=0,timerItv=null;
+function startTimer(){
+  timerSec=0;updTimer();
+  if(timerItv)clearInterval(timerItv);
+  timerItv=setInterval(()=>{timerSec++;updTimer();},1000);
+}
+function stopTimer(){if(timerItv){clearInterval(timerItv);timerItv=null;}}
+function updTimer(){
+  const m=String(Math.floor(timerSec/60)).padStart(2,'0');
+  const s=String(timerSec%60).padStart(2,'0');
+  document.getElementById('timer').textContent=m+':'+s;
+}
+
+// ── Tips ─────────────────────────────────────────────────────
+const TIPS=[
+  {t:'占角最值钱。角只有2口气就能形成"眼"，比中腹效率高很多。',h:'金角银边草肚皮'},
+  {t:'两只眼才能活棋。一块棋有两个独立空格（眼），任何人都无法提走它。',h:'做两眼，棋活了'},
+  {t:'连接比分断重要。棋子连在一起气更多，更难被提。',h:'宁断勿连是大忌'},
+  {t:'先手很重要。抢先占领关键位置，让对方只能被动应对。',h:'先手为贵'},
+  {t:'不要急着攻击，先把自己的棋下稳固再说。',h:'自身先立'},
+  {t:'下在敌方两子之间是"断点"，能分裂对方棋形，非常有力。',h:'找断点'},
+  {t:'边角的棋少用几子就能围住空地，中腹需要很多棋才行。',h:'实地为先'},
+  {t:'一口气时叫"紧气"，被紧气的棋很危险。多看自己的气数！',h:'气尽则死'},
+  {t:'提子只是手段，不是目的。吃掉没有价值的棋反而浪费时间。',h:'提子莫贪'},
+  {t:'棋盘中央的天元控制全局，开局可以考虑占领。',h:'天元制中'},
+];
+const SAYINGS=[
+  '落子无悔，大丈夫。',
+  '千古无同局。',
+  '赢棋不骄，输棋不馁。',
+  '棋如人生，一步一脚印。',
+  '高手看全局，新手看一步。',
+  '下棋长智慧，静心悟棋道。',
+];
+let tipIdx=Math.floor(Math.random()*TIPS.length);
+let sayIdx=Math.floor(Math.random()*SAYINGS.length);
+function renderTips(){
+  const t1=TIPS[tipIdx],t2=TIPS[(tipIdx+1)%TIPS.length];
+  const s1=SAYINGS[sayIdx],s2=SAYINGS[(sayIdx+1)%SAYINGS.length];
+  const el=id=>document.getElementById(id);
+  if(el('tip-l1')){el('tip-l1').textContent=t1.t;el('tip-l1h').textContent=t1.h;}
+  if(el('tip-l2')){el('tip-l2').textContent=s1;}
+  if(el('tip-r1')){el('tip-r1').textContent=t2.t;el('tip-r1h').textContent=t2.h;}
+  if(el('tip-r2')){el('tip-r2').textContent=s2;}
+  if(el('tip-b1')){el('tip-b1').textContent=t1.t;el('tip-b1h').textContent=t1.h;}
+  if(el('tip-b2')){el('tip-b2').textContent=s1;}
+}
+setInterval(()=>{tipIdx=(tipIdx+1)%TIPS.length;sayIdx=(sayIdx+1)%SAYINGS.length;renderTips();},30000);
+renderTips();
+
+
+// ── Review system ─────────────────────────────────────────────
+let reviewIdx=0;
+const rvCv=document.getElementById('review-board');
+
+function openReview(){
+  if(moveHistory.length===0){showMsg('💙 没有记录可以复盘哦～');return;}
+  document.getElementById('game-phase').classList.add('hidden');
+  document.getElementById('review-phase').classList.remove('hidden');
+  reviewIdx=0;
+  drawReview();
+}
+
+function drawReview(){
+  const rvCtx=rvCv.getContext('2d');
+  const total=moveHistory.length;
+  const h=moveHistory[reviewIdx];
+  // size review canvas same as game board
+  const maxW=Math.max(200,Math.min(window.innerWidth-20,400));
+  const cell=Math.max(20,Math.floor((maxW-2)/N));
+  const pad=Math.max(14,Math.floor(cell*0.7));
+  const sz=cell*(N-1)+pad*2;
+  rvCv.width=rvCv.height=sz;
+  const cx=c=>pad+c*cell, cy=r=>pad+r*cell;
+  // draw board
+  rvCtx.fillStyle='#dcbc6e';rvCtx.fillRect(0,0,sz,sz);
+  rvCtx.strokeStyle='rgba(0,0,0,0.55)';rvCtx.lineWidth=0.8;
+  for(let i=0;i<N;i++){
+    rvCtx.beginPath();rvCtx.moveTo(cx(0),cy(i));rvCtx.lineTo(cx(N-1),cy(i));rvCtx.stroke();
+    rvCtx.beginPath();rvCtx.moveTo(cx(i),cy(0));rvCtx.lineTo(cx(i),cy(N-1));rvCtx.stroke();
+  }
+  rvCtx.fillStyle='rgba(0,0,0,0.7)';
+  [[2,2],[2,6],[6,2],[6,6],[4,4]].forEach(([r,c])=>{
+    rvCtx.beginPath();rvCtx.arc(cx(c),cy(r),cell*0.08,0,Math.PI*2);rvCtx.fill();
+  });
+  // last move highlight
+  if(h.lastMove){
+    rvCtx.fillStyle='rgba(0,0,0,0.12)';
+    rvCtx.fillRect(cx(h.lastMove[1])-cell*0.5,cy(h.lastMove[0])-cell*0.5,cell,cell);
+  }
+  // stones
+  for(let r=0;r<N;r++)for(let c=0;c<N;c++){
+    if(!h.board[r][c])continue;
+    const isB=h.board[r][c]==='b';
+    const x=cx(c),y=cy(r),rad=cell*0.44;
+    rvCtx.beginPath();rvCtx.arc(x,y,rad,0,Math.PI*2);
+    const grad=rvCtx.createRadialGradient(x-rad*0.3,y-rad*0.3,rad*0.1,x,y,rad);
+    if(isB){grad.addColorStop(0,'#555');grad.addColorStop(1,'#111');}
+    else{grad.addColorStop(0,'#fff');grad.addColorStop(1,'#e8e0d0');}
+    rvCtx.fillStyle=grad;rvCtx.fill();
+    rvCtx.strokeStyle=isB?'rgba(0,0,0,0.5)':'rgba(160,140,80,0.6)';
+    rvCtx.lineWidth=0.8;rvCtx.stroke();
+    if(h.lastMove&&h.lastMove[0]===r&&h.lastMove[1]===c){
+      rvCtx.beginPath();rvCtx.arc(x,y,rad*0.25,0,Math.PI*2);
+      rvCtx.fillStyle=isB?'rgba(255,255,255,0.6)':'rgba(0,0,0,0.4)';rvCtx.fill();
+    }
+  }
+  // step label
+  const stepNum=reviewIdx+1;
+  document.getElementById('review-step').textContent=`第 ${stepNum} / ${total} 手`;
+  // message
+  const who=h.who==='b'?'阿沐':h.who==='w'?'鹏鹏':'终局';
+  let rmsg='';
+  if(h.who==='end') rmsg='💙 终局棋形';
+  else{
+    const prev=reviewIdx>0?moveHistory[reviewIdx-1]:null;
+    const capDiff=prev?(h.who==='b'?(h.capB-prev.capB):(h.capW-prev.capW)):0;
+    if(capDiff>0) rmsg=`💙 ${who}提走了 ${capDiff} 颗！`;
+    else rmsg=`💙 ${who}落子`;
+  }
+  document.getElementById('review-msg').textContent=rmsg;
+  // nav buttons
+  document.getElementById('rv-first').disabled=reviewIdx===0;
+  document.getElementById('rv-prev').disabled=reviewIdx===0;
+  document.getElementById('rv-next').disabled=reviewIdx>=total-1;
+  document.getElementById('rv-last').disabled=reviewIdx>=total-1;
+}
+
+document.getElementById('rv-first').addEventListener('click',()=>{reviewIdx=0;drawReview();});
+document.getElementById('rv-prev').addEventListener('click',()=>{if(reviewIdx>0){reviewIdx--;drawReview();}});
+document.getElementById('rv-next').addEventListener('click',()=>{if(reviewIdx<moveHistory.length-1){reviewIdx++;drawReview();}});
+document.getElementById('rv-last').addEventListener('click',()=>{reviewIdx=moveHistory.length-1;drawReview();});
+document.getElementById('rv-back').addEventListener('click',()=>{
+  document.getElementById('review-phase').classList.add('hidden');
+  document.getElementById('game-phase').classList.remove('hidden');
+});
+
+
+let tStep=0;
+const TMS=[
+  ['💙 沐宝，围棋落在交叉点上，来试试！','💙 哥哥带你认识棋盘，很简单的～'],
+  ['💙 每颗棋子周围的空位叫"气"，气没了就被吃掉！','💙 沐宝看看这颗黑子有几口气？'],
+  ['💙 把白子最后的气占住，就能提走它！来试试～','💙 点那个空位，把白子吃掉！'],
+  ['💙 红叉的地方不能下，下去自己就没气了。','💙 落子要有气才行哦，沐宝记住了吗？'],
+  ['💙 规则都学完了！谁提子多谁赢，哥哥陪你下第一局 💙','💙 沐宝准备好了吗？开始吧！'],
+];
+
+// Tutorial board states - built immediately
+let t2captured=false;
+const tutBoards=(()=>{
+  const boards=[null,null,null,null,null];
+  // step1: qi demo
+  const b1=Array.from({length:N},()=>Array(N).fill(null));
+  b1[4][4]='b';
+  // step2: white about to be captured (1 liberty at [4][5])
+  const b2=Array.from({length:N},()=>Array(N).fill(null));
+  b2[3][4]='b';b2[5][4]='b';b2[4][3]='b';b2[4][4]='w';
+  // step3: forbidden demo
+  const b3=Array.from({length:N},()=>Array(N).fill(null));
+  b3[2][4]='w';b3[4][4]='w';b3[3][3]='w';b3[3][5]='w';
+  boards[1]=b1;boards[2]=b2;boards[3]=b3;
+  return boards;
+})();
+
+function drawTutBoard(canvasId,bd,opts={}){
+  const cv2=document.getElementById(canvasId);if(!cv2)return;
+  const maxW=Math.max(180,Math.min(window.innerWidth-60,340));
+  const cell2=Math.max(16,Math.floor((maxW-2)/N));
+  const pad2=Math.max(12,Math.floor(cell2*0.7));
+  const sz=cell2*(N-1)+pad2*2;
+  cv2.width=cv2.height=sz;
+  const c2=cv2.getContext('2d');
+  const tcx=col=>pad2+col*cell2, tcy=row=>pad2+row*cell2;
+  c2.fillStyle='#dcbc6e';c2.fillRect(0,0,sz,sz);
+  c2.strokeStyle='rgba(0,0,0,0.55)';c2.lineWidth=0.8;
+  for(let i=0;i<N;i++){
+    c2.beginPath();c2.moveTo(tcx(0),tcy(i));c2.lineTo(tcx(N-1),tcy(i));c2.stroke();
+    c2.beginPath();c2.moveTo(tcx(i),tcy(0));c2.lineTo(tcx(i),tcy(N-1));c2.stroke();
+  }
+  [[2,2],[2,6],[6,2],[6,6],[4,4]].forEach(([r,co])=>{
+    c2.beginPath();c2.arc(tcx(co),tcy(r),cell2*0.08,0,Math.PI*2);
+    c2.fillStyle='rgba(0,0,0,0.7)';c2.fill();
+  });
+  // liberty hints
+  if(opts.libs)opts.libs.forEach(([r,co])=>{
+    c2.strokeStyle='rgba(0,170,80,0.8)';c2.lineWidth=2;
+    c2.beginPath();c2.arc(tcx(co),tcy(r),cell2*0.24,0,Math.PI*2);c2.stroke();
+    c2.fillStyle='rgba(0,200,80,0.22)';c2.fill();
+  });
+  // forbidden
+  if(opts.forbid)opts.forbid.forEach(([r,co])=>{
+    c2.strokeStyle='rgba(200,0,0,0.75)';c2.lineWidth=2.5;
+    c2.beginPath();
+    c2.moveTo(tcx(co)-cell2*0.22,tcy(r)-cell2*0.22);
+    c2.lineTo(tcx(co)+cell2*0.22,tcy(r)+cell2*0.22);c2.stroke();
+    c2.beginPath();
+    c2.moveTo(tcx(co)+cell2*0.22,tcy(r)-cell2*0.22);
+    c2.lineTo(tcx(co)-cell2*0.22,tcy(r)+cell2*0.22);c2.stroke();
+  });
+  // last capture flash
+  if(opts.flash)opts.flash.forEach(([r,co])=>{
+    c2.fillStyle='rgba(255,200,0,0.3)';
+    c2.fillRect(tcx(co)-cell2*0.5,tcy(r)-cell2*0.5,cell2,cell2);
+  });
+  // stones
+  if(!bd)return;
+  for(let r=0;r<N;r++)for(let co=0;co<N;co++){
+    if(!bd[r][co])continue;
+    const isB=bd[r][co]==='b';
+    const x=tcx(co),y=tcy(r),rad=cell2*0.43;
+    c2.beginPath();c2.arc(x,y,rad,0,Math.PI*2);
+    const gr=c2.createRadialGradient(x-rad*0.3,y-rad*0.3,rad*0.1,x,y,rad);
+    if(isB){gr.addColorStop(0,'#555');gr.addColorStop(1,'#111');}
+    else{gr.addColorStop(0,'#fff');gr.addColorStop(1,'#e8e0d0');}
+    c2.fillStyle=gr;c2.fill();
+    c2.strokeStyle=isB?'rgba(0,0,0,0.4)':'rgba(160,140,80,0.5)';c2.lineWidth=0.7;c2.stroke();
+  }
+}
+
+// Tutorial interactions
+let t0board=emptyBoard(),t0turn='b';
+function initTut0(){
+  t0board=emptyBoard();t0turn='b';
+  drawTutBoard('tcv0',t0board);
+}
+function t0click(e){
+  e.preventDefault();
+  const cv2=document.getElementById('tcv0');
+  const rect=cv2.getBoundingClientRect();
+  const maxW=Math.min(window.innerWidth-60,340);
+  const cell2=Math.floor((maxW-2)/N),pad2=Math.floor(cell2*0.7);
+  const sx=cv2.width/rect.width,sy=cv2.height/rect.height;
+  let px,py;
+  if(e.changedTouches&&e.changedTouches.length){px=(e.changedTouches[0].clientX-rect.left)*sx;py=(e.changedTouches[0].clientY-rect.top)*sy;}
+  else{px=(e.clientX-rect.left)*sx;py=(e.clientY-rect.top)*sy;}
+  const c2=Math.round((px-pad2)/cell2),r2=Math.round((py-pad2)/cell2);
+  if(r2<0||r2>=N||c2<0||c2>=N||t0board[r2][c2])return;
+  t0board[r2][c2]=t0turn;
+  t0turn=t0turn==='b'?'w':'b';
+  drawTutBoard('tcv0',t0board);
+}
+
+let t2board;
+function initTut2(){
+  t2board=tutBoards[2].map(row=>[...row]);t2captured=false;
+  drawTutBoard('tcv2',t2board);
+  document.getElementById('t2-hint').textContent='↑ 点击白子唯一的气 [4,5] 把它提走！';
+}
+function t2click(e){
+  e.preventDefault();
+  if(t2captured)return;
+  const cv2=document.getElementById('tcv2');
+  const rect=cv2.getBoundingClientRect();
+  const maxW=Math.min(window.innerWidth-60,340);
+  const cell2=Math.floor((maxW-2)/N),pad2=Math.floor(cell2*0.7);
+  const sx=cv2.width/rect.width,sy=cv2.height/rect.height;
+  let px,py;
+  if(e.changedTouches&&e.changedTouches.length){px=(e.changedTouches[0].clientX-rect.left)*sx;py=(e.changedTouches[0].clientY-rect.top)*sy;}
+  else{px=(e.clientX-rect.left)*sx;py=(e.clientY-rect.top)*sy;}
+  const c2=Math.round((px-pad2)/cell2),r2=Math.round((py-pad2)/cell2);
+  if(r2===4&&c2===5){
+    t2board[4][5]='b';t2board[4][4]=null;
+    t2captured=true;
+    drawTutBoard('tcv2',t2board,{flash:[[4,4]]});
+    document.getElementById('t2-hint').textContent='✅ 白子被提走了！沐宝学会提子了～';
+  }
+}
+
+function updateTut(){
+  const msgs=TMS[tStep];
+  document.getElementById('tut-msg').textContent=pick(msgs);
+  document.getElementById('tut-dots').innerHTML=[0,1,2,3,4].map(i=>`<div class="dot${i===tStep?' on':''}"></div>`).join('');
+  [0,1,2,3,4].forEach(i=>document.getElementById('ts'+i).classList.toggle('hidden',i!==tStep));
+  document.getElementById('tprev').style.visibility=tStep===0?'hidden':'visible';
+  document.getElementById('tnext').textContent=tStep===4?'开始对局 →':'下一步 →';
+
+  if(tStep===0){initTut0();}
+  else if(tStep===1){
+    // qi demo
+    drawTutBoard('tcv1',tutBoards[1],{libs:[[3,4],[5,4],[4,3],[4,5]]});
+  }
+  else if(tStep===2){initTut2();}
+  else if(tStep===3){
+    // forbidden demo
+    drawTutBoard('tcv3',tutBoards[3],{forbid:[[3,4]]});
+  }
+}
+
+// bind tut canvas clicks inline (DOM已就绪)
+window.addEventListener('DOMContentLoaded',()=>{
+  const cv0=document.getElementById('tcv0');
+  if(cv0){cv0.addEventListener('click',t0click);cv0.addEventListener('touchend',t0click,{passive:false});}
+  const cv2=document.getElementById('tcv2');
+  if(cv2){cv2.addEventListener('click',t2click);cv2.addEventListener('touchend',t2click,{passive:false});}
+});
+// 也保留一个 setTimeout 兜底
+setTimeout(()=>{
+  ['tcv0','tcv2'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el&&!el._bound){
+      el._bound=true;
+      if(id==='tcv0'){el.addEventListener('click',t0click);el.addEventListener('touchend',t0click,{passive:false});}
+      else{el.addEventListener('click',t2click);el.addEventListener('touchend',t2click,{passive:false});}
+    }
+  });
+},200);
+
+document.getElementById('tnext').addEventListener('click',()=>{
+  if(tStep<4){tStep++;updateTut();}
+  else{
+    document.getElementById('tut-phase').classList.add('hidden');
+    document.getElementById('game-phase').classList.remove('hidden');
+    startGame();
+  }
+});
+document.getElementById('tprev').addEventListener('click',()=>{if(tStep>0){tStep--;updateTut();}});
+
+updateTut();
+</script>
+</body>
+</html>

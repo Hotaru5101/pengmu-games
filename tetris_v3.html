@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>俄罗斯方块 · 鹏鹏 vs 阿沐</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;700&family=Space+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--bg:#f2f2f2;--text:#111;--muted:#888;--border:rgba(0,0,0,0.1);}
+body{background:var(--bg);color:var(--text);font-family:'Noto Sans SC',sans-serif;
+  min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:10px;padding:14px 10px 28px;}
+h1{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.22em;color:var(--muted);text-transform:uppercase;}
+
+.game-row{display:flex;gap:14px;align-items:flex-start;width:100%;max-width:560px;}
+
+.player-panel{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;}
+.panel-label{display:flex;align-items:center;gap:6px;}
+.pbadge{font-size:11px;padding:2px 10px;border-radius:20px;font-weight:500;}
+.pb-peng{background:rgba(0,0,0,.08);color:#333;}
+.pb-mu{background:rgba(200,0,0,.08);color:#c00;}
+.tdot{width:8px;height:8px;border-radius:50%;background:#ccc;transition:background .2s;}
+.tdot.active{background:#22c55e;}
+.tdot.dead{background:#ef4444;}
+.score-lbl{font-size:10px;color:var(--muted);font-family:'Space Mono',monospace;}
+.score-val{font-size:18px;font-weight:700;font-family:'Space Mono',monospace;color:#111;}
+
+canvas{border-radius:8px;border:1px solid var(--border);background:#1a1a2e;
+  box-shadow:0 2px 14px rgba(0,0,0,.12);display:block;}
+
+.next-wrap{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.next-lbl{font-size:9px;color:var(--muted);letter-spacing:.08em;}
+.next-canvas{border-radius:5px;border:1px solid var(--border);background:#1a1a2e;}
+
+.center-col{display:flex;flex-direction:column;align-items:center;gap:6px;padding-top:30px;}
+.vs-txt{font-family:'Space Mono',monospace;font-size:11px;color:var(--muted);}
+#msg{font-size:12px;color:#333;font-weight:500;text-align:center;
+  line-height:1.6;min-height:36px;max-width:80px;word-break:break-all;}
+
+.controls{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;max-width:480px;}
+.diff-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;}
+.diff-lbl{font-size:11px;color:var(--muted);}
+.diff-btn{font-family:inherit;font-size:11px;padding:4px 12px;border-radius:16px;
+  border:1px solid var(--border);background:transparent;color:var(--muted);cursor:pointer;transition:all .15s;}
+.diff-btn:hover,.diff-btn.on{background:rgba(0,0,0,.07);border-color:rgba(0,0,0,.3);color:#222;}
+.btn-row{display:flex;gap:8px;}
+.btn{font-family:inherit;font-size:13px;font-weight:500;padding:8px 22px;border-radius:22px;
+  border:1px solid var(--border);background:#111;color:#fff;cursor:pointer;transition:all .15s;}
+.btn:hover{background:#333;}
+.btn.sec{background:transparent;color:#666;}
+.btn.sec:hover{background:rgba(0,0,0,.06);}
+
+.score-row{display:flex;gap:10px;width:100%;max-width:560px;}
+.sc{flex:1;background:#fff;border:1px solid var(--border);border-radius:10px;
+  padding:6px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.05);}
+.sc-n{font-size:20px;font-weight:700;font-family:'Space Mono',monospace;}
+.sc-n.win{color:#22c55e;}.sc-n.loss{color:#ef4444;}
+.sc-l{font-size:10px;color:var(--muted);}
+
+.hint-bar{font-size:11px;color:var(--muted);text-align:center;max-width:560px;width:100%;}
+.hint-bar span{color:rgba(0,0,0,.2);margin:0 6px;}
+.dpad{display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1fr;
+  gap:5px;width:168px;user-select:none;}
+.dpad-btn{font-size:18px;padding:10px 0;border-radius:12px;border:1px solid var(--border);
+  background:#fff;cursor:pointer;transition:all .1s;box-shadow:0 2px 6px rgba(0,0,0,.08);
+  text-align:center;line-height:1;active-background:#f0f0f0;}
+.dpad-btn:active{background:#efefef;transform:scale(0.93);}
+.dpad-drop{grid-column:1/4;font-size:13px;font-weight:500;padding:8px 0;border-radius:12px;
+  border:1px solid rgba(0,0,0,.12);background:#111;color:#fff;cursor:pointer;
+  text-align:center;transition:all .1s;}
+.dpad-drop:active{background:#333;transform:scale(0.97);}
+</style>
+</head>
+<body>
+<h1>俄罗斯方块</h1>
+
+<div class="game-row">
+  <!-- 鹏鹏 -->
+  <div class="player-panel">
+    <div class="panel-label">
+      <div class="tdot" id="dot-p"></div>
+      <span class="pbadge pb-peng">鹏鹏</span>
+    </div>
+    <div class="next-wrap">
+      <div class="next-lbl">NEXT</div>
+      <canvas id="next-p" width="72" height="72" class="next-canvas"></canvas>
+    </div>
+    <canvas id="board-p" width="160" height="320"></canvas>
+    <div class="score-lbl">LINES</div>
+    <div class="score-val" id="lines-p">0 / 10</div>
+    <div style="width:100%;height:4px;background:#222;border-radius:2px;overflow:hidden;"><div id="prog-p" style="height:4px;background:#4ade80;width:0%;transition:width .2s;border-radius:2px;"></div></div>
+  </div>
+
+  <!-- 中间 -->
+  <div class="center-col">
+    <div class="vs-txt">VS</div>
+  <div style="font-size:10px;color:#aaa;font-family:monospace;">先到10行</div>
+    <div id="msg">💙 准备好了吗？</div>
+  </div>
+
+  <!-- 阿沐 -->
+  <div class="player-panel">
+    <div class="panel-label">
+      <span class="pbadge pb-mu">阿沐</span>
+      <div class="tdot" id="dot-m"></div>
+    </div>
+    <div class="next-wrap">
+      <div class="next-lbl">NEXT</div>
+      <canvas id="next-m" width="72" height="72" class="next-canvas"></canvas>
+    </div>
+    <canvas id="board-m" width="160" height="320"></canvas>
+    <div class="score-lbl">LINES</div>
+    <div class="score-val" id="lines-m">0 / 10</div>
+    <div style="width:100%;height:4px;background:#222;border-radius:2px;overflow:hidden;"><div id="prog-m" style="height:4px;background:#f87171;width:0%;transition:width .2s;border-radius:2px;"></div></div>
+  </div>
+</div>
+
+<div class="controls">
+  <div class="diff-row">
+    <span class="diff-lbl">鹏鹏速度</span>
+    <button class="diff-btn on" data-d="slack">很慢</button>
+    <button class="diff-btn" data-d="soft">慢</button>
+    <button class="diff-btn" data-d="hard">正常</button>
+  </div>
+  <div class="btn-row">
+    <button class="btn" id="start-btn">开始游戏</button>
+    <button class="btn sec" id="pause-btn">暂停</button>
+  </div>
+  <div class="btn-row" style="gap:6px;">
+    <button class="btn sec" id="rescue-btn" style="font-size:12px;padding:6px 14px;border-color:#f4a7b9;color:#c06080;">
+      🆘 救场 <span id="rescue-cnt">×1</span>
+    </button>
+    <button class="btn sec" id="ipiece-btn" style="font-size:12px;padding:6px 14px;border-color:#a8d8ea;color:#3a80a0;">
+      💎 好块 <span id="ipiece-cnt">×2</span>
+    </button>
+  </div>
+</div>
+
+<div class="score-row">
+  <div class="sc"><div class="sc-n win" id="s-win">0</div><div class="sc-l">胜</div></div>
+  <div class="sc"><div class="sc-n loss" id="s-loss">0</div><div class="sc-l">负</div></div>
+  <div class="sc"><div class="sc-n" id="s-total">0</div><div class="sc-l">总局</div></div>
+</div>
+
+<div style="display:flex;flex-direction:column;align-items:center;gap:6px;">
+  <div class="dpad" id="dpad">
+    <div></div>
+    <button class="dpad-btn" id="dp-up">↑<br><span style="font-size:9px;color:#aaa;">旋转</span></button>
+    <div></div>
+    <button class="dpad-btn" id="dp-left">←</button>
+    <button class="dpad-btn" id="dp-down">↓</button>
+    <button class="dpad-btn" id="dp-right">→</button>
+    <button class="dpad-drop" id="dp-drop">⬇ 一键到底</button>
+  </div>
+  <div class="hint-bar" style="font-size:10px;color:#ccc;">键盘方向键同样有效</div>
+</div>
+
+<script>
+const COLS=10, ROWS=20, BS=16; // board cell size in px
+const COLORS=['#f4a7b9','#fbc4ab','#ffd6a5','#b5ead7','#a8d8ea','#c7b8ea','#f8c8d4'];
+const SPECIAL_COLOR='#ffe066'; // 道具块：金色
+const I_PIECE={shape:[[1,1,1,1]],color:'#a8d8ea',special:'ipiece'};
+const PIECES=[
+  [[1,1,1,1]],                          // I
+  [[1,1],[1,1]],                         // O
+  [[0,1,0],[1,1,1]],                     // T
+  [[1,0,0],[1,1,1]],                     // J
+  [[0,0,1],[1,1,1]],                     // L
+  [[0,1,1],[1,1,0]],                     // S
+  [[1,1,0],[0,1,1]],                     // Z
+];
+
+const DIFF={slack:{interval:900},soft:{interval:650},hard:{interval:450}};
+const WIN_LINES=10;
+let diff='slack';
+let gameRunning=false,gamePaused=false;
+let scores={w:0,l:0,t:0};
+let skillRescue=1;  // 救场次数（每局1次）
+let skillIpiece=2;  // 召唤好块次数（每局2次）
+let animId=null;
+let msgTimer=null;
+
+// ── Game state factory ──────────────────────────────────────
+function makeState(){
+  return{
+    board:Array.from({length:ROWS},()=>Array(COLS).fill(null)),
+    piece:null,px:0,py:0,
+    next:null,
+    lines:0,dead:false,
+    garbagePending:0,
+    interval:800,lastDrop:0,
+  };
+}
+
+let stP=makeState(), stM=makeState();
+
+// ── Piece helpers ───────────────────────────────────────────
+function randPiece(){
+  // 1/10概率出道具块（金色，落地消行）
+  if(Math.random()<0.10){
+    const i=Math.floor(Math.random()*PIECES.length);
+    return{shape:PIECES[i],color:SPECIAL_COLOR,special:'bomb'};
+  }
+  const i=Math.floor(Math.random()*PIECES.length);
+  return{shape:PIECES[i],color:COLORS[i]};
+}
+function spawn(st,isAI=false){
+  st.piece=st.next||randPiece();
+  st.piece={...st.piece,rot:0};
+  st.next=randPiece();
+  st.px=Math.floor((COLS-st.piece.shape[0].length)/2);
+  st.py=0;
+  if(collide(st)){st.dead=true;}
+  if(isAI)st.aiTarget=aiCalcTarget(st);
+  // 道具块出现提示
+  if(!isAI&&st.piece&&st.piece.special==='bomb'){
+    setTimeout(()=>showMsg('💙 ✨ 道具块来了！落下去能自动消行！'),100);
+  }
+}
+function rotate(shape){
+  return shape[0].map((_,i)=>shape.map(r=>r[i]).reverse());
+}
+function collide(st,ox=0,oy=0,sh=null){
+  const s=sh||st.piece.shape;
+  for(let r=0;r<s.length;r++)for(let c=0;c<s[r].length;c++){
+    if(!s[r][c])continue;
+    const nx=st.px+c+ox,ny=st.py+r+oy;
+    if(nx<0||nx>=COLS||ny>=ROWS)return true;
+    if(ny>=0&&st.board[ny][nx])return true;
+  }
+  return false;
+}
+function lock(st){
+  const s=st.piece.shape;
+  for(let r=0;r<s.length;r++)for(let c=0;c<s[r].length;c++){
+    if(!s[r][c])continue;
+    const ny=st.py+r;
+    if(ny>=0)st.board[ny][st.px+c]=st.piece.color;
+  }
+  // clear lines
+  let cleared=0;
+  for(let r=ROWS-1;r>=0;){
+    if(st.board[r].every(c=>c)){
+      st.board.splice(r,1);
+      st.board.unshift(Array(COLS).fill(null));
+      cleared++;
+    } else r--;
+  }
+  st.lines+=cleared;
+  // 道具块：消除棋子所在的所有行（带special标记的颜色）
+  if(st.piece&&st.piece.special==='bomb'){
+    const bombRows=new Set();
+    for(let r=0;r<ROWS;r++)for(let cc2=0;cc2<COLS;cc2++)
+      if(st.board[r][cc2]===SPECIAL_COLOR)bombRows.add(r);
+    if(bombRows.size>0){
+      const sorted=[...bombRows].sort((a,b)=>b-a);
+      sorted.forEach(r=>{st.board.splice(r,1);st.board.unshift(Array(COLS).fill(null));});
+      st.lines+=sorted.length;
+      cleared+=sorted.length;
+    }
+  }
+  return cleared;
+}
+function addGarbage(st,n){
+  for(let i=0;i<n;i++){
+    st.board.shift();
+    const gap=Math.floor(Math.random()*COLS);
+    const row=Array(COLS).fill('#555');
+    row[gap]=null;
+    st.board.push(row);
+  }
+}
+
+// ── Draw ────────────────────────────────────────────────────
+function drawBoard(canvasId,st){
+  const cv=document.getElementById(canvasId);
+  const cx=cv.getContext('2d');
+  const W=cv.width,H=cv.height;
+  cx.fillStyle='#1a1a2e';cx.fillRect(0,0,W,H);
+  // grid dots
+  cx.fillStyle='rgba(255,255,255,0.04)';
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    cx.fillRect(c*BS+BS/2-0.5,r*BS+BS/2-0.5,1,1);
+  }
+  // board cells
+  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){
+    if(st.board[r][c]){
+      drawCell(cx,c,r,st.board[r][c]);
+    }
+  }
+  // ghost
+  if(st.piece&&!st.dead){
+    let gy=st.py;
+    while(!collide(st,0,gy-st.py+1))gy++;
+    cx.globalAlpha=0.2;
+    const s=st.piece.shape;
+    for(let r=0;r<s.length;r++)for(let c=0;c<s[r].length;c++){
+      if(s[r][c])drawCell(cx,st.px+c,gy+r,st.piece.color);
+    }
+    cx.globalAlpha=1;
+    // active piece
+    for(let r=0;r<s.length;r++)for(let c=0;c<s[r].length;c++){
+      if(s[r][c])drawCell(cx,st.px+c,st.py+r,st.piece.color);
+    }
+  }
+  if(st.dead){
+    cx.fillStyle='rgba(0,0,0,0.6)';cx.fillRect(0,0,W,H);
+    cx.fillStyle='#ff6b6b';cx.font='bold 11px Noto Sans SC,sans-serif';
+    cx.textAlign='center';cx.textBaseline='middle';
+    cx.fillText('GAME OVER',W/2,H/2);
+  }
+}
+function drawCell(cx,c,r,color){
+  if(color===SPECIAL_COLOR){
+    // 道具块发光
+    cx.save();
+    cx.shadowColor='#ffe066';cx.shadowBlur=8;
+    cx.fillStyle=color;cx.fillRect(c*BS+1,r*BS+1,BS-2,BS-2);
+    cx.restore();
+    cx.fillStyle='rgba(255,255,255,0.5)';cx.fillRect(c*BS+1,r*BS+1,BS-2,3);
+    return;
+  }
+  cx.fillStyle=color;
+  cx.fillRect(c*BS+1,r*BS+1,BS-2,BS-2);
+  cx.fillStyle='rgba(255,255,255,0.30)';
+  cx.fillRect(c*BS+1,r*BS+1,BS-2,3);
+}
+function drawNext(canvasId,piece){
+  const cv=document.getElementById(canvasId);
+  const cx=cv.getContext('2d');
+  cx.fillStyle='#1a1a2e';cx.fillRect(0,0,cv.width,cv.height);
+  if(!piece)return;
+  const s=piece.shape;
+  const cs=14;
+  const ox=Math.floor((cv.width-s[0].length*cs)/2);
+  const oy=Math.floor((cv.height-s.length*cs)/2);
+  for(let r=0;r<s.length;r++)for(let c=0;c<s[r].length;c++){
+    if(s[r][c]){
+      cx.fillStyle=piece.color;cx.fillRect(ox+c*cs+1,oy+r*cs+1,cs-2,cs-2);
+      cx.fillStyle='rgba(255,255,255,0.25)';cx.fillRect(ox+c*cs+1,oy+r*cs+1,cs-2,3);
+    }
+  }
+}
+
+// ── Dialogue ────────────────────────────────────────────────
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const MSG_START=['💙 沐宝！方块来了，接住哦～','💙 哥哥在看，沐宝加油！( ´ ▽ ` )','💙 准备好了吗？三、二、一——','💙 沐宝沐宝，哥哥也认真了哦。'];
+const MSG_CLEAR1=['💙 好！消了一行～','💙 嗯！','💙 沐宝消了！','💙 不错不错。'];
+const MSG_CLEAR2=['💙 哇！两行！沐宝今天状态很好嘛(๑˃̵ᴗ˂̵)','💙 连消！沐宝出手了！','💙 两行，漂亮，哥哥鼓掌。','💙 厉害嘛沐宝！'];
+const MSG_CLEAR4=['💙 🎉 四消！！沐宝哥哥都惊了！','💙 四消！！沐宝你太厉害了吧！(≧◡≦)','💙 哇哇哇四消！哥哥要认真起来了！'];
+const MSG_DANGER=['💙 沐宝快快快，顶到头了！','💙 哥哥看着呢，沐宝别慌！','💙 来得及的来得及的，沐宝加油！','💙 沐宝小心哦，哥哥有点替你担心了(˘̩╭╮˘̩)'];
+const MSG_PENG_LOSE=['💙 🎉 沐宝赢了！哥哥甘拜下风～','💙 沐宝赢了，下局哥哥认真一点！','💙 这局哥哥方块叠得不太好……沐宝好厉害。','💙 沐宝赢了，再来？哥哥要加油了(っ °Д °)っ'];
+const MSG_MU_LOSE=['💙 这局哥哥赢了，沐宝再来一局？','💙 嗯……哥哥这次运气好一点。','💙 沐宝不要气馁，再来！哥哥等着你(≧◡≦)','💙 沐宝，再来一局吧，哥哥陪着你。'];
+const MSG_PENG_CLEARED=['哥哥也消了一行，嗯嗯。','哥哥也在努力哦。','……哥哥偷偷消了一行。','哥哥加油中！( ˘ω˘ )'];
+
+let lastDangerMsg=0,lastClearMsg=0;
+function showMsg(t){
+  if(msgTimer)clearTimeout(msgTimer);
+  document.getElementById('msg').textContent=t;
+}
+
+// ── AI logic ─────────────────────────────────────────────────
+// 计算当前块的最佳目标位置
+function aiCalcTarget(st){
+  if(!st.piece)return null;
+  let best=null,bestScore=-Infinity;
+  let shape=st.piece.shape;
+  for(let rot=0;rot<4;rot++){
+    for(let col=-(shape[0].length-1);col<COLS;col++){
+      const tmpSt={...st,px:col,py:st.py,piece:{...st.piece,shape}};
+      if(col<0){const ok=!collide({...tmpSt,px:col});if(!ok)continue;}
+      if(collide({...tmpSt,px:col,py:0}))continue;
+      let row=st.py;
+      while(!collide({...tmpSt,px:col,py:row+1}))row++;
+      const nb=st.board.map(r=>[...r]);
+      for(let r=0;r<shape.length;r++)for(let cc=0;cc<shape[r].length;cc++){
+        if(shape[r][cc]&&row+r>=0&&col+cc>=0&&col+cc<COLS)nb[row+r][col+cc]=st.piece.color;
+      }
+      let maxH=0,holes=0;
+      const heights=Array(COLS).fill(0);
+      for(let cc=0;cc<COLS;cc++){
+        let found=false;
+        for(let r=0;r<ROWS;r++){
+          if(nb[r][cc]&&!found){heights[cc]=ROWS-r;found=true;}
+          if(found&&!nb[r][cc])holes++;
+        }
+        maxH=Math.max(maxH,heights[cc]);
+      }
+      const bumpiness=heights.reduce((s,h,i)=>i===0?s:s+Math.abs(h-heights[i-1]),0);
+      let cleared=0;for(let r=0;r<ROWS;r++)if(nb[r].every(c=>c))cleared++;
+      const score=cleared*30-maxH*0.6-holes*8-bumpiness*0.4;
+      if(score>bestScore){bestScore=score;best={col,rot};}
+    }
+    shape=rotate(shape);
+  }
+  return best;
+}
+
+// 每帧只走一小步：先旋转到目标，再横向移动一格，然后靠重力自然下落
+function aiThink(st){
+  if(!st.piece||!st.aiTarget)return;
+  const target=st.aiTarget;
+  // 旋转
+  let curRot=st.piece.rot||0;
+  if(curRot!==target.rot){
+    const r=rotate(st.piece.shape);
+    if(!collide({...st,piece:{...st.piece,shape:r}})){
+      st.piece={...st.piece,shape:r,rot:(curRot+1)%4};
+    }
+  }
+  // 横向移动（每帧最多1格）
+  if(st.px<target.col&&!collide(st,1,0))st.px++;
+  else if(st.px>target.col&&!collide(st,-1,0))st.px--;
+}
+
+// ── Game loop ────────────────────────────────────────────────
+let lastTime=0;
+function loop(ts){
+  if(!gameRunning||gamePaused){animId=requestAnimationFrame(loop);return;}
+  const dt=ts-lastTime;lastTime=ts;
+
+  // player gravity
+  stM.lastDrop=(stM.lastDrop||0)+dt;
+  const playerInterval=500;
+  if(stM.lastDrop>playerInterval&&!stM.dead){
+    stM.lastDrop=0;
+    if(!collide(stM,0,1))stM.py++;
+    else{
+      const cl=lock(stM);
+      spawn(stM);
+      // 无垃圾行机制
+      if(cl>0){
+        const now=Date.now();
+        if(now-lastClearMsg>3000){
+          lastClearMsg=now;
+          // 道具块触发
+          if(stM.piece&&stM.piece.special==='bomb'&&cl>1){
+            showMsg('💙 ✨ 道具块爆了！消了'+cl+'行，哥哥都没想到！');
+          } else if(cl>=4)showMsg(pick(MSG_CLEAR4));
+          else if(cl>=2)showMsg(pick(MSG_CLEAR2));
+          else showMsg(pick(MSG_CLEAR1));
+        }
+      }
+    }
+  }
+
+  // danger check
+  const topRow=stM.board.findIndex(r=>r.some(c=>c));
+  if(topRow>=0&&topRow<6){
+    const now=Date.now();
+    if(now-lastDangerMsg>5000){lastDangerMsg=now;showMsg(pick(MSG_DANGER));}
+  }
+
+  // AI: 每帧横移/旋转一步（比重力频率快一些，让AI看起来在思考）
+  stP.thinkTick=(stP.thinkTick||0)+dt;
+  if(stP.thinkTick>120&&!stP.dead){
+    stP.thinkTick=0;
+    aiThink(stP);
+  }
+  // AI gravity
+  stP.lastDrop=(stP.lastDrop||0)+dt;
+  const aiInterval=DIFF[diff].interval;
+  if(stP.lastDrop>aiInterval&&!stP.dead){
+    stP.lastDrop=0;
+    if(!collide(stP,0,1))stP.py++;
+    else{
+      const cl=lock(stP);
+      spawn(stP,true);
+      if(cl>0&&Math.random()<0.3)showMsg('💙 '+pick(MSG_PENG_CLEARED));
+    }
+  }
+
+  // update UI
+  document.getElementById('lines-p').textContent=stP.lines+' / 10';
+  document.getElementById('lines-m').textContent=stM.lines+' / 10';
+  document.getElementById('prog-p').style.width=Math.min(100,stP.lines/10*100)+'%';
+  document.getElementById('prog-m').style.width=Math.min(100,stM.lines/10*100)+'%';
+  // 先到WIN_LINES行获胜
+  if(!stP.dead&&!stM.dead){
+    if(stP.lines>=10&&stM.lines>=10){stP.dead=true;stM.dead=true;}
+    else if(stP.lines>=10){stM.dead=true;}
+    else if(stM.lines>=10){stP.dead=true;}
+  }
+  drawBoard('board-p',stP);drawBoard('board-m',stM);
+  drawNext('next-p',stP.next);drawNext('next-m',stM.next);
+
+  // check game over
+  if(stP.dead||stM.dead){
+    gameRunning=false;
+    scores.t++;
+    const muWon=stM.lines>=10||(!stM.dead&&stP.dead);
+    const pengWon=stP.lines>=10||(!stP.dead&&stM.dead);
+    if(muWon&&!pengWon){scores.w++;showMsg(pick(MSG_PENG_LOSE));}
+    else if(pengWon&&!muWon){scores.l++;showMsg(pick(MSG_MU_LOSE));}
+    else{scores.l++;showMsg('💙 同时到达，算平局吧。');}
+    updDots();updScores();
+    drawBoard('board-p',stP);drawBoard('board-m',stM);
+    animId=requestAnimationFrame(loop);return;
+  }
+
+  animId=requestAnimationFrame(loop);
+}
+
+function startGame(){
+  stP=makeState();stM=makeState();
+  spawn(stP,true);spawn(stM,false);
+  lastDangerMsg=0;lastClearMsg=0;
+  skillRescue=1;skillIpiece=2;updateSkillBtns();
+  gameRunning=true;gamePaused=false;
+  updDots();
+  showMsg(pick(MSG_START));
+  lastTime=performance.now();
+  if(animId)cancelAnimationFrame(animId);
+  animId=requestAnimationFrame(loop);
+}
+function updDots(){
+  document.getElementById('dot-p').className='tdot'+(gameRunning&&!stP.dead?' active':stP.dead?' dead':'');
+  document.getElementById('dot-m').className='tdot'+(gameRunning&&!stM.dead?' active':stM.dead?' dead':'');
+}
+function updScores(){
+  document.getElementById('s-win').textContent=scores.w;
+  document.getElementById('s-loss').textContent=scores.l;
+  document.getElementById('s-total').textContent=scores.t;
+}
+
+// ── Controls ─────────────────────────────────────────────────
+document.addEventListener('keydown',e=>{
+  if(!gameRunning||gamePaused||stM.dead)return;
+  if(e.key==='ArrowLeft'){if(!collide(stM,-1,0))stM.px--;}
+  else if(e.key==='ArrowRight'){if(!collide(stM,1,0))stM.px++;}
+  else if(e.key==='ArrowDown'){if(!collide(stM,0,1))stM.py++;}
+  else if(e.key==='ArrowUp'){
+    const r=rotate(stM.piece.shape);
+    if(!collide(stM,0,0,r))stM.piece={...stM.piece,shape:r};
+  }
+  else if(e.key===' '){
+    e.preventDefault();
+    while(!collide(stM,0,1))stM.py++;
+    stM.lastDrop=99999;
+  }
+  else if(e.key==='p'||e.key==='P'){togglePause();}
+  drawBoard('board-m',stM);
+});
+
+// mobile touch
+let touchX=0,touchY=0;
+document.getElementById('board-m').addEventListener('touchstart',e=>{
+  touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;},{passive:true});
+document.getElementById('board-m').addEventListener('touchend',e=>{
+  if(!gameRunning||gamePaused||stM.dead)return;
+  const dx=e.changedTouches[0].clientX-touchX;
+  const dy=e.changedTouches[0].clientY-touchY;
+  if(Math.abs(dx)>Math.abs(dy)){
+    const steps=Math.round(dx/18);
+    for(let i=0;i<Math.abs(steps);i++){
+      if(steps>0){if(!collide(stM,1,0))stM.px++;}
+      else{if(!collide(stM,-1,0))stM.px--;}
+    }
+  } else if(dy>20){while(!collide(stM,0,1))stM.py++;stM.lastDrop=99999;}
+  else if(dy<-20){const r=rotate(stM.piece.shape);if(!collide(stM,0,0,r))stM.piece={...stM.piece,shape:r};}
+  drawBoard('board-m',stM);},{passive:true});
+
+document.getElementById('start-btn').addEventListener('click',startGame);
+function togglePause(){
+  if(!gameRunning)return;
+  gamePaused=!gamePaused;
+  document.getElementById('pause-btn').textContent=gamePaused?'继续':'暂停';
+  if(!gamePaused){lastTime=performance.now();}
+  showMsg(gamePaused?'💙 暂停中～':'💙 继续！');
+}
+document.getElementById('pause-btn').addEventListener('click',togglePause);
+
+function updateSkillBtns(){
+  const rb=document.getElementById('rescue-btn');
+  const ib=document.getElementById('ipiece-btn');
+  document.getElementById('rescue-cnt').textContent='×'+skillRescue;
+  document.getElementById('ipiece-cnt').textContent='×'+skillIpiece;
+  if(rb){rb.disabled=skillRescue<=0||!gameRunning;rb.style.opacity=skillRescue>0&&gameRunning?'1':'0.4';}
+  if(ib){ib.disabled=skillIpiece<=0||!gameRunning;ib.style.opacity=skillIpiece>0&&gameRunning?'1':'0.4';}
+}
+
+document.getElementById('rescue-btn').addEventListener('click',()=>{
+  if(!gameRunning||skillRescue<=0||stM.dead)return;
+  skillRescue--;
+  // 清除底部2行
+  for(let i=0;i<2;i++){stM.board.pop();stM.board.unshift(Array(COLS).fill(null));}
+  updateSkillBtns();
+  drawBoard('board-m',stM);
+  showMsg('💙 哥哥来了！底部清了两行，沐宝加油！(っ °Д °)っ');
+});
+
+document.getElementById('ipiece-btn').addEventListener('click',()=>{
+  if(!gameRunning||skillIpiece<=0||stM.dead)return;
+  skillIpiece--;
+  // 把下一个块换成长条
+  stM.next={shape:[[1,1,1,1]],color:'#a8d8ea'};
+  updateSkillBtns();
+  drawNext('next-m',stM.next);
+  showMsg('💙 哥哥给你送个长条～好好用哦。');
+});
+
+// ── D-pad buttons ────────────────────────────────────────────
+function dpadAction(action){
+  if(!gameRunning||gamePaused||stM.dead)return;
+  if(action==='left'){if(!collide(stM,-1,0))stM.px--;}
+  else if(action==='right'){if(!collide(stM,1,0))stM.px++;}
+  else if(action==='down'){if(!collide(stM,0,1))stM.py++;else{stM.lastDrop=99999;}}
+  else if(action==='up'){const r=rotate(stM.piece.shape);if(!collide(stM,0,0,r))stM.piece={...stM.piece,shape:r};}
+  else if(action==='drop'){while(!collide(stM,0,1))stM.py++;stM.lastDrop=99999;}
+  drawBoard('board-m',stM);
+}
+
+// 点击和触摸都支持
+[['dp-left','left'],['dp-right','right'],['dp-up','up'],['dp-down','down'],['dp-drop','drop']].forEach(([id,act])=>{
+  const el=document.getElementById(id);
+  if(!el)return;
+  el.addEventListener('click',e=>{e.preventDefault();dpadAction(act);});
+  el.addEventListener('touchstart',e=>{e.preventDefault();dpadAction(act);},{passive:false});
+});
+
+document.querySelectorAll('.diff-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    document.querySelectorAll('.diff-btn').forEach(b=>b.classList.remove('on'));
+    btn.classList.add('on');diff=btn.dataset.d;
+    const L={slack:'💙 鹏鹏慢慢来～',soft:'💙 鹏鹏认真一点了。',hard:'💙 鹏鹏要努力了！'};
+    showMsg(L[diff]);
+  });
+});
+
+// initial draw
+drawBoard('board-p',stP);drawBoard('board-m',stM);
+</script>
+</body>
+</html>
